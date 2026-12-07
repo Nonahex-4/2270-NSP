@@ -615,7 +615,7 @@ else{
  if(t>13.35)dfill('#000',(t-13.35)/.4)}
 tx('KLIK / SPACJA = POMIŃ',LW-4,LH-11,'#888',8,2)}
 function reset(){svBest();pz=0;eh=ehOn=0;gn=3;gt=0;vg=[];vga=0;tr=[];rooms=cleared=ps=0;wr=0;skc=[0,0,0,0,0,0,0];p={x:110,y:330,sh:3,br:0,rg:0,dt:0,dc:0,dx:0,dy:0,a:0,kx:0,ky:0,stn:0};sc='play';room()}
-function room(){gn=3;gt=0;f.clearRect(0,0,W,H);obs=[];bl=[];gr=[];dr=[];en=[];skP=[];skW=[];fx=[];rico=ovd=hstop=0;vap=[];novaF=0;if(p){p.ch=0;p.kx=p.ky=p.stn=0}vapeHiss(0);p.x=110;p.y=330;p.dt=0;for(let i=0;i<3+R()*3;i++)obs.push({x:230+R()*520,y:Y0+40+R()*320,w:50+R()*90,h:50+R()*90});const n=3+N(7,rooms)+(R()*3|0);nSn=0;for(let i=0;i<n;i++){let a,b;do{a=X0+60+R()*(X1-X0-120);b=Y0+60+R()*(Y1-Y0-120)}while(Math.hypot(a-p.x,b-p.y)<350||obs.some(o=>a>o.x-25&&a<o.x+o.w+25&&b>o.y-25&&b<o.y+o.h+25));en.push(mkE(a,b))}}
+function room(){gn=3;gt=0;f.clearRect(0,0,W,H);cq=[];obs=[];bl=[];gr=[];dr=[];en=[];skP=[];skW=[];fx=[];rico=ovd=hstop=0;vap=[];novaF=0;if(p){p.ch=0;p.kx=p.ky=p.stn=0}vapeHiss(0);p.x=110;p.y=330;p.dt=0;for(let i=0;i<3+R()*3;i++)obs.push({x:230+R()*520,y:Y0+40+R()*320,w:50+R()*90,h:50+R()*90});const n=3+N(7,rooms)+(R()*3|0);nSn=0;for(let i=0;i<n;i++){let a,b;do{a=X0+60+R()*(X1-X0-120);b=Y0+60+R()*(Y1-Y0-120)}while(Math.hypot(a-p.x,b-p.y)<350||obs.some(o=>a>o.x-25&&a<o.x+o.w+25&&b>o.y-25&&b<o.y+o.h+25));en.push(mkE(a,b))}}
 function open(){[0,1,2,3].sort(()=>R()-.5).slice(0,1+R()*3|0).forEach(i=>{const v=R();dr.push(i<2?{x:150+v*600,y:i?Y1-28:Y0,w:90,h:28}:{x:i==2?X0:X1-28,y:130+v*340,w:28,h:90})})}
 function cr(e,o,r){const cx=N(o.x+o.w,M(o.x,e.x)),cy=N(o.y+o.h,M(o.y,e.y));return Math.hypot(e.x-cx,e.y-cy)<r}
 function col(e,r){e.x=N(X1-r,M(X0+r,e.x));e.y=N(Y1-r,M(Y0+r,e.y));for(const o of obs){const cx=N(o.x+o.w,M(o.x,e.x)),cy=N(o.y+o.h,M(o.y,e.y)),d=Math.hypot(e.x-cx,e.y-cy);if(d<r){if(d>0){e.x=cx+(e.x-cx)/d*r;e.y=cy+(e.y-cy)/d*r}else e.x+=r}}}
@@ -624,8 +624,15 @@ function gore(X,Y,n,sp){X/=3;Y/=3;sp/=3;const C=['#4a0408','#7a0a10','#b0121a','
 for(let i=0,l=2+n/3|0;i<l;i++){const a=R()*7,d=R()*sp*.7,cx=Math.round(X+Math.cos(a)*d),cy=Math.round(Y+Math.sin(a)*d),r=1+(R()*(sp/4+1)|0);f.fillStyle=C[R()*3|0];for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(M(0,r*r-j*j))+R()*1.6-.3);if(w>=0)f.fillRect(cx-w,cy+j,2*w+1,1)}}
 for(let i=0;i<n;i++){const a=R()*7,d=R()*sp*1.4,w=1+(R()*2|0);f.fillStyle=C[R()*4|0];f.fillRect(Math.round(X+Math.cos(a)*d),Math.round(Y+Math.sin(a)*d),w,R()<.3?w+1:w)}
 for(let i=0;i<n/4;i++){const a=R()*7,d=R()*sp;f.fillStyle='#ff4a52';f.fillRect(Math.round(X+Math.cos(a)*d),Math.round(Y+Math.sin(a)*d),1,1)}}
+/* ===== [ZWŁOKI] przyciemniony sprite zabitego wroga wbity w warstwę krwi (fl): leży do końca pokoju, zero kosztu na klatkę.
+   Rysowane na początku scene(), czyli po całej krwi z danej klatki, żeby wybuchy skilli go nie zalały. Ciało obrócone przodem do gracza (upadł na plecy), z dziurami i kroplami krwi na wierzchu. */
+let cq=[];const CDK={};
+function cdk(co){if(CDK[co])return CDK[co];const n=parseInt(co.slice(1),16),m=(v,t)=>Math.round(v*.5+t*.5);return CDK[co]=`rgb(${m(n>>16,58)},${m(n>>8&255,6)},${m(n&255,14)})`}
+function corpse(e){const sp=e.t=='sn'?SSN:e.t=='ch'?SCH[e.w|0]:SE,ev=e.t?null:EVAR[(e.v|0)%4],an=Math.atan2(p.y-e.y,p.x-e.x)+(R()-.5)*1.2,co=Math.cos(an),si=Math.sin(an),cx=Math.round(e.x/3-co*2),cy=Math.round(e.y/3-si*2),sd=R()*999|0;
+ for(let j=-12;j<12;j++)for(let i=-12;i<12;i++){const u=i+.5,v=j+.5,sx=Math.floor(u*co+v*si+8),sy=Math.floor(-u*si+v*co+8);if(sx<0||sy<0||sx>15||sy>15)continue;const ch=sp[sy][sx];if(ch=='.'||hs(sx*16+sy,sd)<.1)continue;f.fillStyle=ch=='#'?'#07050c':cdk(ev&&ev[ch]||PAL[ch]);f.fillRect(cx+i,cy+j,1,1)}
+ for(let k=0;k<6;k++){f.fillStyle=['#4a0408','#7a0a10','#b0121a'][R()*3|0];f.fillRect(cx+(R()*10|0)-5,cy+(R()*10|0)-5,1+(R()*2|0),1)}}
 function ringBreak(n){const RA=158,RB=104;for(let i=0;i<n;i++){const t=R()*PI*2,v=40+R()*90;shd.push({x:CX+Math.cos(t)*RA,y:CY+Math.sin(t)*RB,vx:Math.cos(t)*v,vy:Math.sin(t)*v*.7,z:1+(R()*3|0),c:['#ff3040','#fff','#19d4dc','#ff2fd0'][R()*4|0],l:.6+R()*.8})}}
-function kill(e,big,src){if(e.dead)return;e.dead=1;gore(e.x,e.y,big?40:14,big?90:35);ps=src=='v'?N(200,ps+25):M(ps,N(100,ps+18))/* [CYBERSZLUG] buch przebija 100% */}
+function kill(e,big,src){if(e.dead)return;e.dead=1;gore(e.x,e.y,big?40:14,big?90:35);cq.push(e);/* [ZWŁOKI] */ps=src=='v'?N(200,ps+25):M(ps,N(100,ps+18))/* [CYBERSZLUG] buch przebija 100% */}
 function dmg(e,d,t){if(e.dead)return;if(e.sh>0)e.sh-=t=='p'?d*3:d*.5;else e.hp-=d;if(e.hp<=0)kill(e,t!='p')}
 function hurt(){if(p.dt>0||ovd>0||wr||sc!='play')return;/* [GODMODE] nieśmiertelność *//* [M] FURIA = nietykalność */sfx.hit();vgore(p.br?16:6);ringBreak(p.br?36:14);p.rg=3;shake=.3;if(p.br){sc='dead';svBest()}else{p.sh-=1;if(p.sh<=0){p.sh=0;p.br=1}}return 1}
 /* ===== [WZORY ATAKÓW] wróg losuje wzór przy każdej salwie: 0 klasyczny strzał, 1 wachlarz 3-way (-12°/0°/+12°, wolniejszy), 2 double-tap (drugi pocisk po 0,12 s).
@@ -741,7 +748,7 @@ for(const s of shd){g.fillStyle=s.c;g.fillRect(Math.round(s.x),Math.round(s.y),s
 function drawBul(){for(const b of bl){const X=Math.round(b.x/3),Y=Math.round(b.y/3);if(b.t=='s')rc(X-1,Y-1,2,2,rico>0?'#ff3050':'#ffee66');else if(b.t=='r'){rc(X-2,Y-2,5,5,'#000');rc(X-1,Y-1,3,3,(T*FQ(30)|0)%2?'#b040ff':'#00e5ff')}else if(b.t=='m'){rc(X-2,Y-2,4,4,'#000');rc(X-1,Y-1,2,2,'#ff2fd0')}else if(b.t=='p'){const vl=Math.hypot(b.vx,b.vy)||1,ux=b.vx/vl,uy=b.vy/vl;ln(X-ux*5,Y-uy*5,X,Y,'#ff7a1a');ln(X-ux*3,Y-uy*3,X,Y,'#ffd23f');rc(X,Y,1,1,'#fff')}else{disc(X,Y,3,'#000');const co=b.t=='p'?'#00e5ff':'#ff3030';rc(X-1,Y-2,3,5,co);rc(X-2,Y-1,5,3,co);rc(X,Y-(b.t=='p'?1:0),1,b.t=='p'?3:1,b.t=='p'?'#fff':'#ffe066')}}}
 /* [ŚCIEŻKA] minimalistyczna kropkowana linia na podłodze: od gracza do każdych otwartych drzwi (1 ścieżka = 1 drzwi), kropki płyną w stronę drzwi, kolor jak drzwi */
 function trail(){if(sc!='play'||!dr.length||p.br)return;const px=p.x/3,py=p.y/3,off=(T*12)%8;for(const d of dr){const ex=(d.x+d.w/2)/3,ey=(d.y+d.h/2)/3,dx=ex-px,dy=ey-py,L=Math.hypot(dx,dy);if(L<26)continue;const ux=dx/L,uy=dy/L,co=`hsl(${(T*120+d.x)%360|0},100%,72%)`;for(let t=off-8;t<L-7;t+=8){if(t<12)continue;const x0=Math.round(px+ux*t),y0=Math.round(py+uy*t);rc(x0,y0,2,2,'#10002a');rc(x0-1,y0-1,2,2,co)}}}
-function scene(){g.fillStyle='#05030a';g.fillRect(0,0,LW,LH);dfill('#1a0a30',.25);flr();g.drawImage(fl,0,0);trail();border();walls();doors();
+function scene(){if(cq.length){for(const e of cq)corpse(e);cq=[]}g.fillStyle='#05030a';g.fillRect(0,0,LW,LH);dfill('#1a0a30',.25);flr();g.drawImage(fl,0,0);trail();border();walls();doors();
 for(const h of hal)drawE({x:h.x+Math.sin(T*3+h.ph)*8,y:h.y,ph:h.ph,sh:0,v:(h.ph*10|0)%4},1);
 for(const e of en)drawE(e,0);drawThreats();
 drawBul();
