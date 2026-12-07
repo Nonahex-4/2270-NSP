@@ -713,7 +713,7 @@ function draw(){scene();const k2=N(1,M(0,(ps-10)/80)),lv=(3-N(3,M(0,p.sh)))/3,bv
 /* ===== [MENU] ekran startowy: ZACZNIJ GRĘ -> wybór postaci, STEROWANIE, CYBERCZARY, O GRZE. Autor: Nonahex-4.
    Schizotypowość: oczy w tle śledzą kursor, szepty na brzegach ekranu, etykiety menu na chwilę zamieniają się w "inne słowa", podtytuł się psuje.
    Stan: ms = ekran (main/sel/ctrl/skl/about), msel = pozycja menu, msl = wybrana postać. Zapis: localStorage fh_player, fh_best (rekord pokoi). */
-let pname='NONAHEX',best=0,ms='main',msel=0,msl=0,mT0=0;
+let pname='CISZA-9',best=0,ms='main',msel=0,msl=0,mT0=0;
 try{best=+localStorage.getItem('fh_best')||0;localStorage.setItem('fh_player',pname)}catch(err){}
 function svBest(){if(rooms>best){best=rooms;try{localStorage.setItem('fh_best',best)}catch(err){}}}
 const MI=['ZACZNIJ GRĘ','STEROWANIE','CYBERCZARY','O GRZE'],MALT=['ODBIERZ','RYTUAŁ','GŁOSY','KTO PISAŁ'],
@@ -757,7 +757,7 @@ function uiSel(){head('WYBIERZ POSTAĆ');const lk=msl!=0,pp=hs(T*16|0,3)<.05?60:
  rc(19,33,74,74,lk?'#7a1890':'#00e5ff');rc(20,34,72,72,'#0a0014');
  if(!lk)face(g,24,38,2,0,pp);else{for(let j=0;j<9;j++)for(let i=0;i<9;i++){const h=hs(i+j*9+msl*99,T*9|0);rc(21+i*8,35+j*8,8,8,h<.35?'#2a0a4a':h<.4?'#ff2fd0':'#10002a')}tx('?',CX-104,60,'#ff2fd0',28,1,'#000')}
  const nm=lk?scr('NIEZNANY',.5):pname;tx(nm,104,34,lk?'#8a52b8':'#ff2fd0',18,0,'#000');
- const L=lk?[['NIE ZNASZ TEJ TWARZY.'],['ONA ZNA TWOJĄ.'],[''],['SYGNAŁ: BRAK'],['DOSTĘPNA: WKRÓTCE'],['TEN NUMER NIE ISTNIEJE.']]:[['OPERATOR... SAM NIE PAMIĘTA CZEGO.'],['MASKA PASUJE MU LEPIEJ NIŻ TWARZ.'],['ODBIERA TO, CZEGO NIKT NIE MÓWI.'],[''],['PROFIL: '+pname+' · ZAPISANY','#00ff88'],['REKORD: '+best+' POKOI','#ff2fd0']];
+ const L=lk?[['NIE ZNASZ TEJ TWARZY.'],['ONA ZNA TWOJĄ.'],[''],['SYGNAŁ: BRAK'],['DOSTĘPNA: WKRÓTCE'],['TEN NUMER NIE ISTNIEJE.']]:[['OPERATOR... SAM NIE PAMIĘTA CZEGO.'],['PRZETRWAŁ O DWA WIEKI ZA DŁUGO.'],['ODBIERA TO, CZEGO NIKT NIE MÓWI.'],[''],['PROFIL: '+pname+' · ZAPISANY','#00ff88'],['REKORD: '+best+' POKOI','#ff2fd0']];
  L.forEach((r,i)=>{const t=r[0];tx(lk&&hs(T*12|0,i)<.06?scr(t,.4):t,104,53+i*9,lk?'#6a5a8a':(r[1]||'#c8b8ff'),8,0,null)});
  for(let i=0;i<6;i++){const r=SLR(i),sel=i==msl,hv=inr(r);rc(r[0],r[1],36,36,sel?((T*4|0)%2?'#00e5ff':'#ff2fd0'):hv?'#9a8ac8':'#3a2a5a');rc(r[0]+1,r[1]+1,34,34,'#0a0014');
   if(i==0)face(g,r[0]+2,r[1]+2,1,0,0);else{for(let j=0;j<17;j++)for(let k=0;k<17;k++){const h=hs(k+j*17+i*300,T*10|0);if(h<.35)rc(r[0]+1+k*2,r[1]+1+j*2,2,2,h<.02?'#ff2fd0':'#2a0a4a')}tx('?',r[0]+14,r[1]+14,'#ff2fd0',8,0,null)}}
