@@ -1940,7 +1940,7 @@ function step(ty){if(!A)return;const t=A.currentTime,th=MAPD.th,v=.9+R()*.2;
  else if(th==6||th==8||th==10){o(t,640*v,.05,.06,'triangle',320);nz(t,.04,.06,1800)}/* płyty stalowe */
  else{o(t,115*v,.06,.15,'sine',55);nz(t,.04,.07)}}/* beton / płytki: głuchy krok */
 function dmg(e,d,t,sty){if(e.dead)return;if(e.bs&&e.inv>0){if(A)o(A.currentTime,180,.07,.05,'square',400);return}if(!e.al){e.al=1;LK.x=p.x;LK.y=p.y}if(e.sh>0)e.sh-=t=='p'?d*3:t=='c'?d*1.5:d*.5;else e.hp-=d;if(e.hp<=0)kill(e,t!='p',0,sty)}
-function hurt(){if(p.dt>0||p.iv>0||ovd>0||wr||sc!='play')return;/* [GODMODE] nieśmiertelność *//* [M] FURIA = nietykalność */sfx.hit();SC.cb=0;SC.ct=0;SEC.h++;/* [WYNIK] trafienie zrywa combo */vgore(p.br?16:6);ringBreak(p.br?36:14);p.rg=3;shake=.3;if(p.br){sc='dead';svBest()}else{p.sh-=1;if(p.sh<=0){p.sh=0;p.br=1}}return 1}
+function hurt(){if(p.dt>0||p.iv>0||ovd>0||wr||sc!='play')return;/* [GODMODE] nieśmiertelność *//* [Z] FURIA = nietykalność */sfx.hit();SC.cb=0;SC.ct=0;SEC.h++;/* [WYNIK] trafienie zrywa combo */vgore(p.br?16:6);ringBreak(p.br?36:14);p.rg=3;shake=.3;if(p.br){sc='dead';svBest()}else{p.sh-=1;if(p.sh<=0){p.sh=0;p.br=1}}return 1}
 /* ===== [WZORY ATAKÓW] wróg losuje wzór przy każdej salwie: 0 klasyczny strzał, 1 wachlarz 3-way (-12°/0°/+12°, wolniejszy), 2 double-tap (drugi pocisk po 0,12 s).
    Salwa (vo) zadaje max 1 trafienie, jak dotychczasowy pojedynczy strzał. Przy psychozie >70% (mutanci) pociski lecą lekko falującym torem (sinusoida). */
 function eShot(e,an,sp,vo){const b={x:e.x,y:e.y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,l:2,t:'e',vo};if(ps>70){b.wv=(9+7*N(1,(ps-70)/60))*vo.sg;b.wa=0}bl.push(b)}
@@ -2253,7 +2253,7 @@ function uiCtrl(){head(GL('STEROWANIE','STEROWANIE PAD'));
  tx('BRONIE TE SAME DLA KAŻDEJ POSTACI.',CX,175,'#ffe066',8,1,'#000');tx('WEJDŹ W DRZWI. ZA NIMI JEST TEN SAM POKÓJ. CHYBA.',CX,186,'#c8b8ff',8,1,'#000');backBtn()}
 function uiSkl(){head('CYBERCZARY');tx('AKTYWNE OD PSYCHOZY 67%',CX,33,'#c8b8ff',8,1,null);
  const D=['SZEŚĆ NAPROWADZANYCH WŁÓCZNI','WRÓG WYBUCHA ODŁAMKAMI, REAKCJA ŁAŃCUCHOWA','STOŻEK KRZYKU, ODBIJA POCISKI','PROMIEŃ PRZEZ CAŁY EKRAN','OPĘTANIE WROGA NA 4 SEKUNDY','TWOJE POCISKI ODBIJAJĄ SIĘ OD WROGÓW','FURIA: NIETYKALNOŚĆ I SZYBKOŚĆ'];
- for(let i=0;i<7;i++){const y=45+i*19;rc(22,y,11,11,'#000');rc(23,y+1,9,9,((T*3+i*.5)|0)%2?(i==2?'#c018e0':PC().a):(i==2?'#ff2050':PC().d));tx(SKL[i],26,y+2,'#fff',8,0,null);tx(SKN[i],40,y,'#ffe066',8,0,null);tx(D[i],40,y+9,'#9a8ac8',8,0,null)}
+ for(let i=0;i<7;i++){const y=45+SKO.indexOf(i)*19;rc(22,y,11,11,'#000');rc(23,y+1,9,9,((T*3+i*.5)|0)%2?(i==2?'#c018e0':PC().a):(i==2?'#ff2050':PC().d));tx(SKL[i],26,y+2,'#fff',8,0,null);tx(SKN[i],40,y,'#ffe066',8,0,null);tx(D[i],40,y+9,'#9a8ac8',8,0,null)}
  backBtn()}
 function uiAbout(){head('O GRZE');
  tx('2270:NSP',26,36,'#ffffff',18,0,'#ff2fd0');{const nt=LANG=='en'?'NEUROLEPTIC SUPPRESSION OF PSYCHOSIS':'NEUROLEPTYCZNA SUPRESJA PSYCHOZY';tx(nt,26,54,'#ff2fd0',8,0,'#000')}
@@ -2267,7 +2267,7 @@ function ptitle(){g.fillStyle='#10002a';g.fillRect(0,0,LW,LH);dfill('#1a0a30',.2
 /* ===== [CYBERCZARY] 7 umiejętności Z X C V B N M, aktywne tylko przy psychozie >= 67% =====
    Nowe tablice: skP (pociski skilli: włócznie, odłamki), skW (efekty: pierścienie, fale, promień, linie), fx (cząsteczki).
    Skille celują wyłącznie w tablicę en (prawdziwi wrogowie); halucynacje (hal) są pomijane. */
-const SKK=['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM'],SKL='ZXCVBNM',SKN=['EGZEKUCJA ŁAŃCUCHOWA','KRWAWA DETONACJA','WRZASK APOKALIPSY','PROMIEŃ SANGUINIUSA','OSTATNI ROZKAZ','KRWAWY RYKOSZET','CYBERFURIA'],SKC=[1,1,1,1,1,1,1],SKP=67;
+/* [KLAWISZE] indeksy czarów bez zmian; SKK/SKL = klawisz czaru, SKO = kolejność na ekranie (Z..M) */const SKO=[6,1,2,3,0,5,4],SKK=['KeyB','KeyX','KeyC','KeyV','KeyM','KeyN','KeyZ'],SKL='BXCVMNZ',SKN=['EGZEKUCJA ŁAŃCUCHOWA','KRWAWA DETONACJA','WRZASK APOKALIPSY','PROMIEŃ SANGUINIUSA','OSTATNI ROZKAZ','KRWAWY RYKOSZET','CYBERFURIA'],SKC=[1,1,1,1,1,1,1],SKP=67;
 let wr=0;/* [GODMODE] tryb stałej psychozy 100% (klawisz P) */
 let skc=[0,0,0,0,0,0,0],skP=[],skW=[],fx=[],rico=0,ovd=0,hstop=0,skMsg=0,skTxt='';
 /* najbliższy prawdziwy wróg do punktu (bez ex) */
@@ -2299,7 +2299,7 @@ function detonate(e){if(e.dead)return;if(e.bs){kill(e,1);return}e.sh=0;kill(e,1)
 function detonateAt(X,Y){gore(X,Y,30,100);bloodFx(X,Y,22);skW.push({t:'ring',x:X,y:Y,r:0,v:520,l:.4,m:.4});ssx.boom();shake=M(shake,.4);for(let i=0;i<12;i++){const a=i/12*PI*2+R()*.2;skP.push({t:'shard',x:X,y:Y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,l:.5})}}
 function mcEnd(e){if(e.dead)return;e.mindControlled=false;kill(e,1);gore(e.x,e.y,35,100);bloodFx(e.x,e.y,16);skW.push({t:'ring',x:e.x,y:e.y,r:0,v:420,l:.35,m:.35});sfx.ex();shake=M(shake,.3)}
 function cast(i){if(ps<SKP||skc[i]>0||spLock[i]>0){ssx.deny();if(spLock[i]>0){skTxt='BLOKADA ['+SKL[i]+']';skMsg=1.2}return}RS.sk[i]++;noise(p.x,p.y,700);const a0=Math.atan2(m.y-p.y,m.x-p.x);
-if(i==0){/* [Z] EGZEKUCJA ŁAŃCUCHOWA: do 6 samonaprowadzających włóczni */
+if(i==0){/* [B] EGZEKUCJA ŁAŃCUCHOWA: do 6 samonaprowadzających włóczni */
  const ts=en.filter(e=>!e.dead&&Math.hypot(e.x-p.x,e.y-p.y)<760).sort((u,v)=>Math.hypot(u.x-p.x,u.y-p.y)-Math.hypot(v.x-p.x,v.y-p.y)).slice(0,6);if(!ts.length){for(let j=0;j<6;j++)skP.push({t:'spear',x:p.x,y:p.y,tg:null,free:1,a:a0+(j-2.5)*.16,v:700,l:1.4,tr:[]});ssx.spear();shake=M(shake,.15);skc[0]=SKC[0];skTxt='['+SKL[0]+'] '+SKN[0];skMsg=1.2;return}
  ts.forEach((e,j)=>skP.push({t:'spear',x:p.x,y:p.y,tg:e,a:Math.atan2(e.y-p.y,e.x-p.x)+(j%2?1:-1)*(.6+R()*.6),v:420,l:2,tr:[]}));ssx.spear();shake=M(shake,.15)}
 else if(i==1){/* [X] KRWAWA DETONACJA: wróg najbliżej kursora */
@@ -2312,12 +2312,12 @@ else if(i==2){/* [C] WRZASK APOKALIPSY: stożek w stronę kursora */
 else if(i==3){/* [V] PROMIEŃ SANGUINIUSA: promień przez cały ekran, ignoruje ściany i tarcze */
  const ux=Math.cos(a0),uy=Math.sin(a0);for(const e of en){if(e.dead)continue;const rx=e.x-p.x,ry=e.y-p.y,pr=rx*ux+ry*uy,pd=Math.abs(rx*uy-ry*ux);if(pr>0&&pr<1400&&pd<28){/* przez cały ekran */e.sh=0;kill(e,1);gore(e.x,e.y,55,130);bloodFx(e.x,e.y,18)}}
  skW.push({t:'beam',x:p.x,y:p.y,a:a0,l:.35,m:.35});mvE(p,-ux*36,-uy*36,13);ssx.rail();shake=M(shake,.8)}
-else if(i==4){/* [B] OSTATNI ROZKAZ: opętanie wroga najbliżej kursora na 4 s */
+else if(i==4){/* [M] OSTATNI ROZKAZ: opętanie wroga najbliżej kursora na 4 s */
  const e=near(m.x,m.y,null);if(!e){skW.push({t:'glitch',x:p.x,y:p.y,px:m.x,py:m.y,l:.45,m:.45});skW.push({t:'ring',x:m.x,y:m.y,r:0,v:300,l:.3,m:.3});ssx.modem();skc[4]=SKC[4];skTxt='['+SKL[4]+'] '+SKN[4];skMsg=1.2;return}skW.push({t:'glitch',x:p.x,y:p.y,tg:e,l:.45,m:.45});ssx.modem();
  if(e.bs){bossSpell(e,1);skTxt='BOSS ODPORNY NA OPĘTANIE';skMsg=1.4}else if(!near(e.x,e.y,e))mcEnd(e);else{e.mindControlled=true;e.mc=4;e.cd=.2}}
 else if(i==5){/* [N] KRWAWY RYKOSZET: buff 3,5 s */
  rico=3.5;ssx.ric()}
-else{/* [M] CYBERFURIA: ultimate 15 s */
+else{/* [Z] CYBERFURIA: ultimate 15 s */
  ovd=15;ssx.ovd();shake=M(shake,.3)}
 skc[i]=SKC[i];skTxt='['+SKL[i]+'] '+SKN[i];skMsg=1.2}
 /* wywoływane w upd(): timery, pociski skilli, efekty, cząsteczki */
@@ -2346,7 +2346,7 @@ for(const s of skP){if(s.t=='spear'){for(let j=0;j<s.tr.length;j++){const q=s.tr
 /* HUD: pasek ikon Z X C V B N M nad panelem sterowania + nazwa rzuconego skilla + ramka FURII */
 function ovdFrame(){if(ovd>0){const pu=.5+.5*Math.sin(T*(LF?6:18)),th=2+Math.round(pu*2),co=pu>.5?PC().a:PC().b;rc(0,0,LW,th,co);rc(0,LH-th,LW,th,co);rc(0,0,th,LH,co);rc(LW-th,0,th,LH,co);for(let i=0;i<300;i++){const t=i/300*PI*2;rc(CX+Math.cos(t)*(162+pu*2),CY+Math.sin(t)*(108+pu*2),2,2,co)}}}
 function hudSkills(){const on=ps>=SKP,MX=HW>>1;
-for(let i=0;i<7;i++){const X=4+i*13,Y=HH-50,cd=skc[i],rd=on&&cd<=0,act=(i==5&&rico>0)||(i==6&&ovd>0);
+for(let i=0;i<7;i++){const X=4+SKO.indexOf(i)*13,Y=HH-50,cd=skc[i],rd=on&&cd<=0,act=(i==5&&rico>0)||(i==6&&ovd>0);
  rc(X,Y,11,11,act?'#ffe066':'#000');
  if(rd)rc(X+1,Y+1,9,9,((T*4+i*.5)|0)%2?(i==2?'#c018e0':PC().a):(i==2?'#ff2050':PC().d))/* C zostaje w starych kolorach */;else{dfill('#14101c',.8,X+1,Y+1,9,9);if(on&&cd>0){const h=Math.round(9*(1-cd/SKC[i]));if(h>0)rc(X+1,Y+10-h,9,h,i==2?'#5a1070':PC().b)}}
  tx(SKL[i],X+3,Y+2,rd?'#fff':on?'#d090e0':'#55555f',8,0,null);if(GP.on&&i==GP.ss)frame(X-1,Y-1,13,13,'#ffffff')/* [PAD] wybrany cyberczar */}
@@ -2947,7 +2947,7 @@ function padPoll(dt){let gp=null;try{for(const q of navigator.getGamepads?naviga
  if(rm>.35)GP.aa=Math.atan2(ry,rx);padAim();
  if(dn(7))m.l=1;if(dn(6))m.r=1;
  if(dn(0))vk('Space');if(dn(1))vp('KeyR');if(dn(2))vp('KeyE');if(dn(3))cast(GP.ss);if(dn(9)){vp('KeyO');return}if(dn(8))vk('Enter');
- GP.lb=b[4];if(dn(14)||dn(15)){const s2=dn(15)?1:-1;if(GP.lb){GP.ss=(GP.ss+7+s2)%7;GP.sst=1.2;mblip(0)}else selWp((wp+NW+s2)%NW)}GP.sst=M(0,GP.sst-dt);
+ GP.lb=b[4];if(dn(14)||dn(15)){const s2=dn(15)?1:-1;if(GP.lb){GP.ss=SKO[(SKO.indexOf(GP.ss)+7+s2)%7];GP.sst=1.2;mblip(0)}else selWp((wp+NW+s2)%NW)}GP.sst=M(0,GP.sst-dt);
  if(dn(5))m.mid=1}
 /* celownik pada: klamry na namierzonym wrogu albo krzyżyk w kierunku celowania */
 function padRet(){const t=GP.tg;if(t&&!t.dead){const X=Math.round(w2lx(t.x)),Y=Math.round(w2ly(t.y)),r=8;const S2=[];for(const[a,b2]of[[-1,-1],[1,-1],[-1,1],[1,1]])S2.push([X+a*r-(a>0?3:0),Y+b2*r,4,1],[X+a*r,Y+b2*r-(b2>0?3:0),1,4]);for(const q of S2)rc(q[0]-1,q[1]-1,q[2]+2,q[3]+2,'#07050c');for(const q of S2)rc(q[0],q[1],q[2],q[3],'#ffffff');return}/* klamry: biały z czarnym obrysem, czytelne przy każdym tle */
