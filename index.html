@@ -4143,7 +4143,7 @@ reset();sc='title';requestAnimationFrame(loop);
 const MPLIBS=['https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'],
  MPAB='0123456789',MPD=['','NORMALNA','TRUDNA','SUPER TRUDNA'],MPDS=[1,1,1.3,1.65],MPFX=936,MPFY=750;
 /* [FF] friendly fire zawsze wyłączony: cudze pociski są tylko obrazem (MP.vb), nie ranią; pod przyszły duel: flaga ff */
-const mpNew=()=>({emo:{},pgs:[],ban:new Set(),gone:{},cd:0,rd:0,mkq:[],efq:[],mprev:null,fol:null,pw:'',mq:null,chat:[],bub:{},typ:null,mode:0,kq:[],ff:0,byP:{},stc:{},conn2:null,dd:new Set(),on:0,host:0,id:0,peer:null,conn:null,cons:{},pl:{},ph:'',bty:0,dif:1,st:0,ev:[],ob:[],vb:[],pd:[],dq:{},seen:new Set(),nid:0,dead:0,lh:-9,endT:0,win:0,sw:null,hph:'lobby',H:null});
+const mpNew=()=>({dn:0,jb:0,sit:null,emo:{},pgs:[],ban:new Set(),gone:{},cd:0,rd:0,mkq:[],efq:[],mprev:null,fol:null,pw:'',mq:null,chat:[],bub:{},typ:null,mode:0,kq:[],ff:0,byP:{},stc:{},conn2:null,dd:new Set(),on:0,host:0,id:0,peer:null,conn:null,cons:{},pl:{},ph:'',bty:0,dif:1,st:0,ev:[],ob:[],vb:[],pd:[],dq:{},seen:new Set(),nid:0,dead:0,lh:-9,endT:0,win:0,sw:null,hph:'lobby',H:null});
 let mpPw='',MP=mpNew(),mpRow=0,mpNick=(()=>{try{return localStorage.getItem('fh_nick')||''}catch(e){return''}})(),mpCode='',mpMsg='',mpChr=CHR,mpBusy=0;
 MI.splice(1,0,'GRA WIELOOSOBOWA');MALT.splice(1,0,'WSPÓLNA KREW');/* menu: GRAJ SAM, GRA WIELOOSOBOWA, OPCJE, O GRZE */
 /* --- PAŁAC 2270 (lobby): sala 32x22 komórek, cztery filary, wejście od dołu; schody, fontanna i dekor rysuje mpPalace() --- */
@@ -4180,7 +4180,7 @@ function mpHData(c,d){if(d.t=='hi'){if(Object.keys(MP.pl).length>=9){/* [POKÓJ]
   MP.pl[id]={id,nick:n,chr:ch,x:p.x,y:p.y,tx:p.x,ty:p.y,a:0,ma:0,sp:0,sh:3,br:0,dt:0,iv:0,kx:0,ky:0,vx:0,vy:0,stn:0,ph:'lobby',dead:0,nb:[],pc:0,cx:0,cy:0};c.mid=id;MP.cons[id]=c;MP.byP[c.peer]=c;
   c.send({t:'wel',id,c:ch,ph:MP.ph,code:MP.code});skTxt=n+' DOŁĄCZA';skMsg=2;return}
  const G=MP.pl[c.mid];if(!G)return;
- if(d.t=='s'){mpSm(G,d.ts,d.x,d.y);G.rd=d.rd|0;G.e=d.e;G.u=d.u||0;G.sa=d.sa||0;mpFxIn(G,d.e,d.ch);G.tx=d.x;G.ty=d.y;G.a=d.a;G.ma=d.ma;G.sp=d.sp;G.sh=d.sh;G.br=d.br;G.dead=d.d;G.wp=d.w;G.ph=d.ph;if(d.b)G.nb.push(...d.b);
+ if(d.t=='s'){mpSm(G,d.ts,d.x,d.y);G.rd=d.rd|0;G.dn=d.dn|0;G.e=d.e;G.u=d.u||0;G.sa=d.sa||0;mpFxIn(G,d.e,d.ch);G.tx=d.x;G.ty=d.y;G.a=d.a;G.ma=d.ma;G.sp=d.sp;G.sh=d.sh;G.br=d.br;G.dead=d.d;G.wp=d.w;G.ph=d.ph;if(d.b)G.nb.push(...d.b);
   if(d.kl&&MP.ph=='fight')for(const id of d.kl){const e=en.find(q=>!q.bs&&!q.dead&&q.id==id);if(e)kill(e,1)}
   if(d.nx)mpNext(d.nx);
   if(d.dm&&MP.ph=='fight')for(const id in d.dm){const B=en.find(e=>!e.dead&&e.id==id);if(!B)continue;if(!B.bs){B.hp-=d.dm[id];B.hT=.1;if(B.hp<=0)kill(B,1);continue}if(B.inv<=0){B.hp-=d.dm[id];B.flash=.12;if(B.hp<=0)bossDie(B)}}
@@ -4215,7 +4215,7 @@ function mpNear(B){let b=null,bd=1e9;const c=[[0,p]];for(const G of mpAll())c.pu
 /* --- stan: host -> wszyscy (20/s), gracz -> host (20/s) --- */
 const mpR=v=>typeof v=='number'?Math.round(v*100)/100:v;
 function mpSer(o){if(!o.id)o.id=++MP.nid;const r={};for(const k in o){if(k[0]=='_')continue;const v=o[k],t=typeof v;if(t=='number')r[k]=mpR(v);else if(t=='string'||t=='boolean')r[k]=v;else if(Array.isArray(v)&&v.length<40&&v.every(q=>typeof q=='number'||Array.isArray(q)))r[k]=v}return r}
-const mpMe=()=>({c2:0,u:mpR(uzS),sa:mpR(sAim),e:mpFxOut(),ch:mpR(p.ch||0),ts:performance.now(),id:MP.id,n:mpNick,c:MP.spec?-1:CHR,x:mpR(p.x),y:mpR(p.y),a:mpR(p.a),ma:mpR(p.ma||0),sp:mpR(p.sp||0),sh:mpR(p.sh),br:p.br,d:MP.dead,w:wp,ph:MP.ph,rd:MP.host?1:MP.rd|0});
+const mpMe=()=>({c2:0,u:mpR(uzS),sa:mpR(sAim),e:mpFxOut(),ch:mpR(p.ch||0),ts:performance.now(),id:MP.id,n:mpNick,c:MP.spec?-1:CHR,x:mpR(p.x),y:mpR(p.y),a:mpR(p.a),ma:mpR(p.ma||0),sp:mpR(p.sp||0),sh:mpR(p.sh),br:p.br,d:MP.dead,w:wp,ph:MP.ph,rd:MP.host?1:MP.rd|0,dn:MP.dn|0});
 /* [EFEKTY BRONI] stan własnych efektów (opar cyberszluga, rakiety, kod, fale/łuki/promienie, czary) wysyłany 20/s; u innych tylko obraz, bez obrażeń */
 function mpS2(o){const r={};for(const k in o){const v=o[k],t=typeof v;if(t=='number')r[k]=mpR(v);else if(t=='string'||t=='boolean')r[k]=v;else if(Array.isArray(v)&&v.length<40&&v.every(q=>typeof q=='number'||Array.isArray(q)))r[k]=k=='tr'?v.slice(-8):v}return r}
 function mpFxOut(){if(!vap.length&&!rk.length&&!kdp.length&&!skW.length&&!skP.length)return null;const c=a=>a.slice(-24).map(mpS2);return{v:c(vap),r:c(rk),k:c(kdp),w:c(skW),s:c(skP)}}
@@ -4225,8 +4225,8 @@ function mpFxAdv(G,dt){const F=G.fx;if(!F)return;const mv=o=>{if(o.vx!=null){o.x
  for(const w of F.w){if((w.t=='ring'||w.t=='nova')&&w.v){w.r+=w.v*dt;w.l-=dt}else mv(w)}for(const q of F.f)mv(q);
  if(G.ch>0&&!G.dead&&R()<.6){const a=G.a||0;F.f.push({x:G.x+Math.cos(a)*9+(R()-.5)*6,y:G.y+Math.sin(a)*9+(R()-.5)*6,vx:(R()-.5)*20,vy:-10-R()*20,l:.4+R()*.4,c:R()<.5?'#f0f0f8':'#b8b8c8',s:1})}
  for(const k2 of['v','r','k','w','s','f'])F[k2]=F[k2].filter(o=>o.l==null||o.l>0)}
-function mpSnap(){const me=mpMe();me.b=MP.ob;MP.ob=[];const S={t:'S',ts:me.ts,mode:MP.mode,ph:MP.ph,bty:MP.bty,dif:MP.dif,pl:[me],ev:MP.ev};MP.ev=[];
- for(const G of mpAll()){S.pl.push({u:G.u||0,sa:G.sa||0,e:G.e||null,ch:G.ch||0,id:G.id,n:G.nick,c:G.chr,x:mpR(G.x),y:mpR(G.y),a:G.a,ma:G.ma,sp:G.sp,sh:G.sh,br:G.br,d:G.dead,w:G.wp,ph:G.ph,b:G.nb,rd:G.rd|0});G.nb=[]}
+function mpSnap(){const me=mpMe();me.b=MP.ob;MP.ob=[];const S={t:'S',ts:me.ts,mode:MP.mode,ph:MP.ph,bty:MP.bty,dif:MP.dif,jb:MP.jb|0,pl:[me],ev:MP.ev};MP.ev=[];
+ for(const G of mpAll()){S.pl.push({u:G.u||0,sa:G.sa||0,e:G.e||null,ch:G.ch||0,id:G.id,n:G.nick,c:G.chr,x:mpR(G.x),y:mpR(G.y),a:G.a,ma:G.ma,sp:G.sp,sh:G.sh,br:G.br,d:G.dead,w:G.wp,ph:G.ph,b:G.nb,rd:G.rd|0,dn:G.dn|0});G.nb=[]}
  if(MP.ph=='fight'){S.en=en.filter(e=>!e.dead).map(mpSer);S.eb=bl.filter(b=>b.t=='e'&&b.l>0).map(mpSer);S.stg=stg;S.bp=bPr.map(mpSer);S.bt=bTel.map(mpSer);S.bh=bHaz.map(mpSer);S.bm=bMin.map(mpSer);S.bl=bLas?mpSer(bLas):null;S.cf=mpR(ctrlFlip);S.ab=mpR(abrT);S.dim=dim;S.bid=BOSS&&BOSS.id}
  mpAllSend(S,1)}
 function mpState(){const s=mpMe();s.t='s';s.b=MP.ob;MP.ob=[];if(Object.keys(MP.dq).length){s.dm=MP.dq;MP.dq={}}if(MP.kq.length){s.kl=MP.kq;MP.kq=[]}if(MP.mkq.length){s.mk=MP.mkq;MP.mkq=[]}if(MP.efq.length){s.ef=MP.efq;MP.efq=[]}mpSend(null,s,1)}
@@ -4236,9 +4236,9 @@ function mpMerge(L,I,nw){const mp=new Map();for(const o of L)if(o.id)mp.set(o.id
   else if(!MP.seen.has(o.id)){MP.seen.add(o.id);if(o.vx!=null){o.x+=o.vx*.05;o.y+=o.vy*.05}if(o.l!=null)o.l-=.05;out.push(o);if(nw)nw(o)}}return out}
 function mpApply(S){const ids=new Set();
  for(const q of S.pl){if(q.id==MP.id){MP.spec=q.c<0;if(q.c>=0&&q.c!=CHR)CHR=q.c;continue}ids.add(q.id);const G=MP.pl[q.id]||(MP.pl[q.id]={id:q.id,x:q.x,y:q.y,dt:0,iv:0});if(q.id===0)mpSm(G,S.ts,q.x,q.y);else mpSm(G,q.ts||S.ts,q.x,q.y);
-  Object.assign(G,{u:q.u||0,sa:q.sa||0,nick:q.n,chr:q.c,tx:q.x,ty:q.y,a:q.a,ma:q.ma,sp:q.sp,sh:q.sh,br:q.br,dead:q.d,wp:q.w,ph:q.ph,rd:q.rd|0});mpFxIn(G,q.e,q.ch);if(q.b&&q.ph==MP.ph)MP.vb.push(...q.b)}
+  Object.assign(G,{u:q.u||0,sa:q.sa||0,nick:q.n,chr:q.c,tx:q.x,ty:q.y,a:q.a,ma:q.ma,sp:q.sp,sh:q.sh,br:q.br,dead:q.d,wp:q.w,ph:q.ph,rd:q.rd|0,dn:q.dn|0});mpFxIn(G,q.e,q.ch);if(q.b&&q.ph==MP.ph)MP.vb.push(...q.b)}
  for(const id in MP.pl)if(!ids.has(+id))delete MP.pl[id];
- MP.bty=S.bty;MP.dif=S.dif;MP.hph=S.ph;MP.mode=S.mode|0;
+ MP.bty=S.bty;MP.dif=S.dif;MP.jb=S.jb|0;MP.hph=S.ph;MP.mode=S.mode|0;
  if(S.en&&MP.ph=='fight'&&S.stg!=null&&S.stg!=stg)mpGoRoom(S.stg);/* host zmienił pokój: teleport na swój punkt */
  if(S.en&&MP.ph=='fight'){if(S.eb){const E=bl.filter(b=>b.t=='e');bl=bl.filter(b=>b.t!='e').concat(mpMerge(E,S.eb))}const L=new Map();for(const e of en)if(e.id)L.set(e.id,e);MP.pd=MP.pd.filter(q=>T-q.t<.4);
   en=S.en.filter(o=>!MP.dd.has(o.id)).map(o=>{let l=L.get(o.id);if(l){const x=l.x,y=l.y,f2=l.f2;Object.assign(l,o);l.x=x;l.y=y;if(!f2&&o.f2){skTxt=BOSSN[o.ty]+': FAZA 2';skMsg=2.2;shake=M(shake,.6)}}else l=o;
@@ -4565,6 +4565,233 @@ for(const[q,e]of[['POKOJE','ROOMS'],['POKOJE (LISTA)','ROOMS (LIST)'],['SZUKANIE
  ['START ZA','START IN'],['ODLICZANIE PRZERWANE','COUNTDOWN CANCELLED'],['GOTOWY','READY'],['CZEKA','WAITING'],['MARTWY','DEAD'],['W DRODZE','ON THE WAY'],['K + CYFRA: WYRZUĆ GRACZA Z RAMKI','K + DIGIT: KICK PLAYER FROM FRAME'],
  ['WOLNA KAMERA · Q/E OBSERWUJ GRACZA','FREE CAMERA · Q/E FOLLOW A PLAYER'],['HOST WYSZEDŁ · PRZEJMOWANIE POKOJU...','HOST LEFT · TAKING OVER THE ROOM...'],['POŁĄCZENIE ZERWANE · ŁĄCZENIE PONOWNE...','CONNECTION LOST · RECONNECTING...'],
  ['JESTEŚ NOWYM HOSTEM','YOU ARE THE NEW HOST'],['POŁĄCZONO PONOWNIE','RECONNECTED'],['NIE UDAŁO SIĘ PRZEJĄĆ POKOJU','COULD NOT TAKE OVER THE ROOM'],['POKÓJ PEŁNY (10 OSÓB)','ROOM FULL (10 PEOPLE)'],['SERCE','HEART'],['TANIEC','DANCE']])ENX.set(q,e);ENC.clear();
+
+/* ===== [PAŁAC 3] ranking pokoju (diagnozy), powtórka 5 s przed śmiercią drużyny, szafa grająca (WebAudio, instrumenty gry),
+   kanapy, mosh (solo headbang, para slam, circle pit 3-6), 67 osiągnięć z plakietkami i ekranem listy ===== */
+const EN_=()=>LANG=='en';
+/* --- obiekty pałacu (px świata): kanapy (oparcie od dołu) i szafa grająca --- */
+const MPSOFA=[[150,318,60,16],[392,318,60,16]],MPJB=[476,304,22,30],
+ JBN=[['MUZYKA PAŁACU','PALACE MUSIC'],['NEONOWA ARKOLOGIA','NEON ARCOLOGY'],['MOSH PIT 2270','MOSH PIT 2270'],['SZUM POKOJU ZERO','ROOM ZERO HUM'],['GABBER Z ZAŚWIATÓW','GABBER FROM BEYOND'],['CISZA','SILENCE']];
+const mpInR=(x,y,r,m2)=>x>=r[0]-m2&&x<=r[0]+r[2]+m2&&y>=r[1]-m2&&y<=r[1]+r[3]+m2;
+const mpNearJB=()=>MP.ph=='lobby'&&(MP.lv|0)==0&&mpInR(p.x/3,p.y/3,MPJB,14),mpNearSofa=()=>MP.ph=='lobby'&&(MP.lv|0)==0&&MPSOFA.find(r=>mpInR(p.x/3,p.y/3,r,14));
+{const _ok=mpOk;mpOk=function(x,y,lv){if(!lv){const X=x/3,Y=y/3;if(mpInR(X,Y,MPJB,4)||MPSOFA.some(r=>mpInR(X,Y,r,4)))return 0}return _ok(x,y,lv)}}
+function mpSofaD(r){const[x,y,w,h]=r;rc(x-1,y-1,w+2,h+2,'#000');rc(x,y,w,h,'#5a0a1e');rc(x,y+h-6,w,6,'#3a0614');rc(x,y,4,h,'#3a0614');rc(x+w-4,y,4,h,'#3a0614');
+ for(let i=0;i<3;i++){const cx=x+5+i*17;rc(cx,y+2,16,h-9,'#7a1430');rc(cx,y+2,16,1,'#c83a62');rc(cx+15,y+2,1,h-9,'#3a0614')}rc(x,y+h-6,w,1,'#ff2fd0');rc(x+2,y+h-3,w-4,1,'#ffcc66')}
+function mpJBD(){const[x,y,w,h]=MPJB,on=MP.jb>0&&MP.jb<5,t=T;rc(x-1,y-1,w+2,h+2,'#000');rc(x,y,w,h,'#1a0410');rc(x+2,y-3,w-4,4,'#1a0410');rc(x+3,y-4,w-6,1,'#ff2fd0');
+ for(let i=0;i<4;i++){const c=on?VC[((t*6|0)+i)%5]:'#4a1a30';rc(x+1+i,y+2,1,h-4,c);rc(x+w-2-i,y+2,1,h-4,c)}
+ rc(x+6,y+4,10,7,'#05030a');rc(x+7,y+5,8,5,on?'#ffe066':'#3a2a10');for(let j=0;j<4;j++)rc(x+6,y+14+j*3,10,2,on?(j==((t*8|0)%4)?'#00e5ff':'#3a0a20'):'#2a0a18');
+ if(on)for(let i=0;i<3;i++){const a=(t*.7+i/3)%1,nx=Math.round(x+w/2+Math.sin(a*9+i)*6),ny=Math.round(y-10-a*22);for(let j=0;j<MPNT.length;j++)for(let ii=0;ii<6;ii++)if(MPNT[j][ii]=='#')rc(nx-3+ii,ny+j,1,1,VC[i])}}
+{const _bm=bossMark;bossMark=function(){_bm();if(MP.on&&MP.ph=='lobby'){for(const r of MPSOFA)mpSofaD(r);mpJBD()}}}
+/* --- szafa grająca: własny sekwencer na instrumentach gry, tylko w pałacu --- */
+let jbT=0,jbS=0,jbL=-1;
+const JBP=[null,
+ {bpm:104,pr:[0,-4,-7,-2],f(t,q,b,rt,sp){if(q%4==0)mzKick(t,.8);if(q==4||q==12)mzSnare(t,.3,0);if(q%2==0)mzHat(t,q%4==2?.05:.03,q%4==2?1:0);if(q%2==0)mzBass(t,12+rt+(q%8==6?12:0),sp*1.8,.12,520,0);
+  if(q==0)mzPad(t,24+rt,16*sp,760);mzArp(t,mzF(48+rt+[0,7,12,15,19,15,12,7][q%8]),sp*.9,.022)}},
+ {bpm:168,pr:[0,0,1,-2],f(t,q,b,rt,sp){if(b%2||q%2==0)mzKickM(t,.62);if(q==4||q==12)mzSnrM(t,.36);if(q==0)mzChina(t,.2);if(q==8&&b%2)mzCrsh(t,.12);
+  if(q==0)mzGtr(t,12+rt,sp*3,.058,0);else if('x.xx.xx.xxx.x.x.'[q]=='x')mzGtr(t,12+rt+(q==14&&b%4==3?3:0),sp*.8,.05,1)}},
+ {bpm:78,pr:[0,5,-2,3],f(t,q,b,rt,sp){if(q==0||q==10)mzKick(t,.5);if(q==8)mzSnare(t,.12,0);if(q%2)mzHat(t,.02,0);if(q==0){mzOrg(t,12+rt,16*sp*.98,.026);mzOrg(t,19+rt,16*sp*.98,.016)}
+  if(q==0||q==8)mzSub(t,12+rt,sp*6,.12);if((q==6||q==10||q==14)&&hs(b*16+q,7)<.6)mzBell(t,36+rt+[0,3,7,10,12][hs(b,q)*5|0],.032)}},
+ {bpm:186,pr:[0,0,-2,3],f(t,q,b,rt,sp){if(q%4==0){mzKick(t,1);mzKickM(t,.55)}if(q%4==2)mzHat(t,.06,1);mzAcid(t,24+rt+[0,0,12,0,3,0,7,10][q%8],sp,.055,q%4==0?1:0,q%8==7?1:0,0)}}];
+{const _mu=mus;mus=function(){const tr=MP.on&&MP.ph=='lobby'?MP.jb|0:0;if(!tr)return _mu();if(!A||!MZ.ok||tr>=5)return;const P=JBP[tr];if(jbL!=tr){jbL=tr;jbS=0;jbT=0}
+ const now=A.currentTime;if(jbT<now-.2)jbT=now+.05;while(jbT<now+.15){const sp=60/P.bpm/4,q=jbS%16,b=jbS>>4;try{P.f(jbT,q,b,P.pr[b%4],sp)}catch(e){}jbS++;jbT+=sp}}}
+function jbNext(){const v=((MP.jb|0)+1)%6;if(MP.host)mpJb(v);else mpSend(null,{t:'jb',v});mblip(1)}
+function mpJb(v){MP.jb=((v|0)%6+6)%6}
+/* --- statystyki walki (ranking) --- */
+const mpS0=()=>({dm:0,k:0,dth:0,rv:0,hit:0,mv:0,ps:0,ch:0,pg:0,sk:0,ml:0,fd:-1,t0:T});
+/* tytuły: [klucz, PL, opis PL, EN, opis EN, miara, max/min, warunek] - przydział od góry, każdy tytuł raz */
+const MPTIT=[
+ ['mvp','WYBRANIEC STATYCZNEGO SZUMU','SZUM WYBRAŁ TO CIAŁO. CIAŁO WYBRAŁO RZEŹ.','CHOSEN OF THE STATIC','THE STATIC CHOSE THIS BODY. THE BODY CHOSE CARNAGE.',q=>q.v,1,q=>1],
+ ['dm','RZEŹNIK SYGNAŁU','NAJWIĘCEJ OBRAŻEŃ. BOSS SŁYSZY TO IMIĘ WE ŚNIE.','SIGNAL BUTCHER','MOST DAMAGE. THE BOSS HEARS THIS NAME IN ITS SLEEP.',q=>q.dm,1,q=>q.dm>0],
+ ['rv','KAPŁAN PONOWNEGO ZSZYCIA','WSKRZESZA. IGŁA, KABEL, AMEN.','PRIEST OF RE-STITCHING','REVIVES. NEEDLE, CABLE, AMEN.',q=>q.rv,1,q=>q.rv>0],
+ ['dth','TRUPI POSŁANIEC','NAJCZĘŚCIEJ MARTWY. KURSUJE MIĘDZY ŚWIATAMI.','CORPSE COURIER','DEAD THE MOST. COMMUTES BETWEEN WORLDS.',q=>q.dth,1,q=>q.dth>0],
+ ['fd','KAMIKADZE OBJAWIONY','PIERWSZY W GROBIE. USŁYSZAŁO GŁOS I POSZŁO.','KAMIKAZE REVEALED','FIRST IN THE GRAVE. HEARD THE VOICE AND WENT.',q=>q.fd,0,q=>q.fd>=0],
+ ['k','KOLEKCJONER CISZY','NAJWIĘCEJ ZABÓJSTW. KAŻDE ZOSTAWIA SZEPT POD CZASZKĄ.','COLLECTOR OF SILENCE','MOST KILLS. EACH LEAVES A WHISPER IN THE SKULL.',q=>q.k,1,q=>q.k>0],
+ ['ps','ŚWIADEK TWARZY W ŚCIANACH','NAJWYŻSZA PSYCHOZA. ŚCIANY ODWZAJEMNIAJĄ SPOJRZENIE.','WITNESS OF WALL FACES','HIGHEST PSYCHOSIS. THE WALLS STARE BACK.',q=>q.ps,1,q=>q.ps>=40],
+ ['sk','SZEPTACZ DO KABLI','NAJWIĘCEJ CYBERCZARÓW. KABLE ODPOWIADAJĄ PO IMIENIU.','CABLE WHISPERER','MOST CYBERSPELLS. THE CABLES ANSWER BY NAME.',q=>q.sk,1,q=>q.sk>0],
+ ['hit','DUCH POZA MONITORINGIEM','NAJMNIEJ TRAFIEŃ. KAMERY NIE NOTUJĄ ŻADNEGO CIAŁA.','GHOST OFF THE CAMERAS','FEWEST HITS. THE CAMERAS RECORD NO BODY.',q=>q.hit,0,q=>1],
+ ['ml','GOŁE RĘCE, GOŁY MÓZG','ZABIJA WRĘCZ. MYŚLI KIEDY INDZIEJ.','BARE HANDS, BARE BRAIN','KILLS UP CLOSE. THINKS SOME OTHER TIME.',q=>q.ml,1,q=>q.ml>0],
+ ['mv','TANCERZ W PUSTCE','NAJWIĘCEJ DROGI. UCIEKAŁO PRZED NICZYM.','DANCER IN THE VOID','MOST DISTANCE. RAN FROM SOMETHING THAT WASN\'T THERE.',q=>q.mv,1,q=>1],
+ ['ch','PROROK Z RADIOWĘZŁA','NAJWIĘCEJ KOMUNIKATÓW. CZĘŚĆ BYŁA DO NAS.','PROPHET OF THE PA SYSTEM','MOST TRANSMISSIONS. SOME OF THEM WERE FOR US.',q=>q.ch+q.pg,1,q=>q.ch+q.pg>0],
+ ['st','POSĄG Z ZAKŁÓCEŃ','PRAWIE BEZ RUCHU. TWIERDZI, ŻE TO ŚWIAT SIĘ RUSZA.','STATUE OF INTERFERENCE','BARELY MOVED. INSISTS THE WORLD IS THE ONE MOVING.',q=>q.mv,0,q=>1],
+ ['lz','LENIUCH Z INNEGO WYMIARU','CIAŁO TUTAJ, UMYSŁ W SĄSIEDNIEJ RZECZYWISTOŚCI.','SLACKER FROM ANOTHER DIMENSION','BODY HERE, MIND IN THE NEXT REALITY OVER.',q=>q.dm,0,q=>1]],
+ MPTF=['sz','SZUM TŁA','BYŁO TU. CHYBA.','BACKGROUND NOISE','WAS HERE. PROBABLY.'];
+function mpRank(){const L=Object.values(MP.rkS||{}).filter(q=>q&&q.c>=0);if(!L.length)return;
+ for(const q of L)q.v=Math.round(q.dm*2+q.k*15+q.rv*50-q.dth*30+(MP.win?100:0));const used=new Set;
+ for(const T0 of MPTIT){const[key,,, ,,f,mx,ok]=T0;if(L.length<2&&key!='mvp')break;const C=L.filter(q=>!q.tt&&ok(q));if(!C.length)continue;if(mx==0&&L.length<3&&key!='fd'&&key!='hit')continue;
+  C.sort((a,b)=>mx?f(b)-f(a):f(a)-f(b));const best=C[0];if(C.length>1&&f(C[1])==f(best)&&key!='mvp')continue;best.tt=T0}
+ const R2=L.sort((a,b)=>b.v-a.v).map(q=>{const t=q.tt||MPTF;return{n:q.n,c:q.c,id:q.id,v:q.v,k:t[0],t:t[1],d:t[2],te:t[3],de:t[4],dm:Math.round(q.dm),kl:q.k,dth:q.dth,rv:q.rv}});
+ mpAllSend({t:'rk',L:R2,w:MP.win});mpShowRk(R2)}
+function mpShowRk(L){MP.rk=L;MP.rkT=T;MP.rkH=0;const me=L.find(q=>q.id===MP.id);if(me){achEv('title');if(me.k=='mvp')achEv('mvp');if(me.k=='dth')achEv('corpse')}}
+function mpRkUI(){const L=MP.rk,MX=HW>>1;if(!L||MP.rkH||T-MP.rkT>18||MP.ph!='lobby'&&!MP.endT)return;const w=340,h=24+L.length*20,X=MX-w/2,Y=30,en=EN_(),L0=LANG;
+ dfill('#05030a',.9,X,Y,w,h);rc(X,Y,w,1,'#ff2fd0');rc(X,Y+h-1,w,1,'#ff2fd0');for(let y=Y+2;y<Y+h;y+=3)if(hs(y,T*4|0)<.08)dfill('#ff2fd0',.15,X,y,w,1);
+ tx(en?'ROOM RANKING · DIAGNOSES':'RANKING POKOJU · DIAGNOZY',MX,Y+4,'#ff2fd0',8,1,'#000');tx(en?'TAB HIDE':'TAB UKRYJ',X+w-4,Y+4,'#6a5a8a',8,2,'#000');
+ L.forEach((q,i)=>{const y=Y+16+i*20,cc=CC[q.c]||'#fff';tx((i+1)+'.',X+5,y,i?'#c8b8ff':'#ffe066',8,0,'#000');LANG='pl';tx(String(q.n).slice(0,12),X+19,y,cc,8,0,'#000');LANG=L0;
+  const tt=en?q.te:q.t,gl=!LF&&hs(i,T*9|0)<.06?scr(tt,.3):tt;LANG='pl';tx(gl,X+97,y,i?'#ff6ae0':'#ffe066',8,0,'#000');LANG=L0;tx(String(q.v),X+w-5,y,'#00e5ff',8,2,'#000');
+  LANG='pl';tx(en?q.de:q.d,X+12,y+9,'#8a7aa8',8,0,null);LANG=L0})}
+/* --- powtórka: 10 klatek/s, ostatnie 5 s, odtwarzana po śmierci drużyny --- */
+const RPB=[];let RPi=0,RPn=0,RPt=0;
+function rbRec(){if(!c.width)return;const w=320,h=Math.max(1,Math.round(320*c.height/c.width));let cv=RPB[RPi];if(!cv){cv=document.createElement('canvas');RPB[RPi]=cv}if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+ const q=cv.getContext('2d');q.imageSmoothingEnabled=true;q.drawImage(c,0,0,w,h);RPi=(RPi+1)%50;RPn=Math.min(50,RPn+1)}
+function rbStart(){if(RPn<5)return;const fr=[];for(let i=RPn;i>0;i--)fr.push(RPB[(RPi-i+50)%50]);MP.rpl={t0:T,fr};achEv('replay')}
+function rbDraw(){const R0=MP.rpl,i=Math.floor((T-R0.t0)*10);if(i>=R0.fr.length+6){MP.rpl=null;return}const fr=R0.fr[Math.min(i,R0.fr.length-1)];
+ x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(fr,0,0,c.width,c.height);x.globalAlpha=.16;x.fillStyle='#ff0030';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;
+ x.fillStyle='rgba(0,0,0,.35)';for(let y=(T*40|0)%4;y<c.height;y+=4)x.fillRect(0,y,c.width,1);
+ x.setTransform(hk,0,0,hk,ox,oy);const G0=g;g=x;const en=EN_(),LW=HW,LH=HH;if((T*2|0)%2){rc(8,9,5,5,'#ff2040')}tx('   '+(en?'REPLAY · LAST 5 SECONDS':'POWTÓRKA · OSTATNIE 5 SEKUND'),8,8,'#ff2040',8,0,'#000');
+ tx(en?'THE TEAM DIED HERE':'TU DRUŻYNA ZGINĘŁA',LW/2,LH-28,'#ffffff',8,1,'#000');tx('-'+Math.max(0,(R0.fr.length-i)/10).toFixed(1)+' S',LW-8,8,'#ffe066',8,2,'#000');g=G0}
+/* --- mosh: klastry tańczących (promień 75 px), solo = headbang, 2 = slam, 3-6 = circle pit --- */
+function mpDnCl(L){const out=[],seen=new Set;for(const a of L){if(seen.has(a))continue;const C=[a];seen.add(a);for(let i=0;i<C.length;i++)for(const b of L)if(!seen.has(b)&&Math.hypot(b.x-C[i].x,b.y-C[i].y)<225){seen.add(b);C.push(b)}out.push(C)}return out}
+const mpDancers=()=>[].concat(MP.dn&&!MP.spec?[{id:MP.id,x:p.x,y:p.y,me:1}]:[],mpAll().filter(G=>G.dn&&G.chr>=0&&G.ph=='lobby').map(G=>({id:G.id,x:G.x,y:G.y})));
+function mpDance(dt){if(!MP.dn)return;const mvk=k.KeyW||k.KeyA||k.KeyS||k.KeyD||k.ArrowUp||k.ArrowDown||k.ArrowLeft||k.ArrowRight;if(mvk||MP.ph!='lobby'||MP.spec||MP.sit){MP.dn=0;return}
+ const C=mpDnCl(mpDancers()).find(q=>q.some(o2=>o2.me));if(!C)return;const n=C.length,x0=p.x,y0=p.y;MP.dnN=n;
+ if(n!=MP.dnP){MP.dnA={x:p.x,y:p.y};MP.dnP=n}
+ if(n==1){p.x=MP.dnA.x;p.y=MP.dnA.y;MP.dnTh=null;achAdd('hbT',dt)}
+ else if(n==2){const q=C.find(o2=>!o2.me),a=Math.atan2(q.y-MP.dnA.y,q.x-MP.dnA.x),s=Math.max(0,Math.sin(T*7))*16;p.x=MP.dnA.x+Math.cos(a)*s;p.y=MP.dnA.y+Math.sin(a)*s;p.a=a;
+  if(s>15.5&&T-(MP.slT||0)>.5){MP.slT=T;shake=M(shake,.18);if(A)o(A.currentTime,90,.08,.25,'square',40)}MP.dnTh=null;achEv('slam')}
+ else{let cx=0,cy=0;for(const q of C){cx+=q.x;cy+=q.y}cx/=n;cy/=n;const R0=Math.max(75,30*n);if(MP.dnTh==null)MP.dnTh=Math.atan2(p.y-cy,p.x-cx);MP.dnTh+=dt*2.3;
+  const tx2=cx+Math.cos(MP.dnTh)*R0,ty2=cy+Math.sin(MP.dnTh)*R0,f=Math.min(1,dt*5);p.x+=(tx2-p.x)*f;p.y+=(ty2-p.y)*f;p.a=MP.dnTh+PI/2;achEv('pit');if(n>=6)achEv('pit6')}
+ if(!mpOk(p.x,p.y,MP.lv|0)){p.x=x0;p.y=y0}p.vx=p.vy=0;MP.px=p.x;MP.py=p.y}
+function mpDnDraw(){const L=mpDancers();if(!L.length)return;for(const C of mpDnCl(L)){let cx=0,cy=0;for(const q of C){cx+=q.x;cy+=q.y}cx/=C.length;cy/=C.length;const n=C.length,X=cx/3,Y=cy/3;
+  const s=n==1?'\\m/ HEADBANG':n==2?'SLAM!':'CIRCLE PIT x'+n;if(n>=3){rng(X,Y,Math.max(75,30*n)/3,(T*6|0)%2?'#ff2fd0':'#7a1890',18)}
+  if(n>1||(T*2|0)%2)tx(s,X,Y-(n==1?42:n==2?36:Math.max(75,30*n)/3+12),n>=3?VC[(T*8|0)%5]:'#ffe066',8,1,'#000');
+  for(const q of C)if(R()<.3)fx.push({x:q.x+(R()-.5)*20,y:q.y-10,vx:(R()-.5)*60,vy:-40-R()*40,l:.35,c:R()<.5?'#e8f8ff':'#ffe066',s:1})}}
+/* --- osiągnięcia: 67, zapis w localStorage (fh_ach: odblokowane, fh_achs: liczniki) --- */
+let AU={},AS={};try{AU=JSON.parse(localStorage.getItem('fh_ach')||'{}')||{};AS=JSON.parse(localStorage.getItem('fh_achs')||'{}')||{}}catch(e){}
+let achDirty=0,achQ=[],achPop=null,achChkT=0,achPs=0,achB=null,achBH=0,achBT=0,achPd=0,achSc0='',achSel=0;
+const achAdd=(k2,v)=>{AS[k2]=(AS[k2]||0)+v;achDirty=1},achBit=(k2,b)=>{AS[k2]=(AS[k2]|0)|(1<<b);achDirty=1},achEv=k2=>achAdd(k2,1),bitN=v=>{let n=0;while(v){n+=v&1;v>>=1}return n};
+const ACH=[
+ ['k1','PIERWSZA KREW','Zabij pierwszego wroga.','FIRST BLOOD','Kill your first enemy.',()=>AS.k>=1],
+ ['k100','RZEŹNIA','Zabij 100 wrogów.','SLAUGHTERHOUSE','Kill 100 enemies.',()=>AS.k>=100],
+ ['k1000','LUDOBÓJSTWO SYGNAŁU','Zabij 1000 wrogów.','SIGNAL GENOCIDE','Kill 1000 enemies.',()=>AS.k>=1000],
+ ['ml','GOŁE RĘCE','Zabij 25 wrogów wręcz (E).','BARE HANDS','Kill 25 enemies with melee (E).',()=>AS.ml>=25],
+ ['kg','PRZEZ SZYBĘ','Zabij wroga przez szybę.','THROUGH THE GLASS','Kill an enemy through glass.',()=>AS.kg>=1],
+ ['kr','RYKOSZET','Zabij wroga rykoszetem.','RICOCHET','Kill an enemy with a ricochet.',()=>AS.kr>=1],
+ ['kd','WYWAŻENIE','Zabij wroga, wyważając drzwi.','BREACH','Kill an enemy by kicking a door in.',()=>AS.kd>=1],
+ ['kv','DYMNY ZABÓJCA','Zabij 10 wrogów z cyberszluga.','SMOKE KILLER','Kill 10 enemies with the cybersmoke.',()=>AS.kv>=10],
+ ['cb8','COMBO X8','Zrób combo x8.','COMBO X8','Reach a x8 combo.',()=>AS.cb8>=1],
+ ['cb20','SZAŁ X20','Zrób combo x20.','FRENZY X20','Reach a x20 combo.',()=>AS.cb20>=1],
+ ['s1','PIERWSZY SEKTOR','Ukończ sektor w grze solo.','FIRST SECTOR','Clear a sector in solo play.',()=>AS.s1>=1],
+ ['sS','OCENA S','Ukończ sektor z oceną S.','S RANK','Clear a sector with an S rank.',()=>AS.sS>=1],
+ ['nh','BEZ DRAŚNIĘCIA','Ukończ sektor bez trafienia.','NOT A SCRATCH','Clear a sector without getting hit.',()=>AS.nh>=1],
+ ['solob','ARKOLOGIA PADA','Pokonaj bossa w grze solo.','THE ARCOLOGY FALLS','Defeat a boss in solo play.',()=>AS.solob>=1],
+ ['lv2','KOLEJNY BUDYNEK','Dotrzyj do drugiego budynku.','NEXT BUILDING','Reach the second building.',()=>AS.lv2>=1],
+ ['sc10','10 000 PUNKTÓW','Zdobądź 10 000 punktów w jednym runie.','10,000 POINTS','Score 10,000 points in one run.',()=>AS.sc10>=1],
+ ['sc50','50 000 PUNKTÓW','Zdobądź 50 000 punktów w jednym runie.','50,000 POINTS','Score 50,000 points in one run.',()=>AS.sc50>=1],
+ ['ps67','PRÓG CZARÓW','Osiągnij 67% psychozy.','SPELL THRESHOLD','Reach 67% psychosis.',()=>AS.ps67>=1],
+ ['ovd','OVERDOSE','Przekrocz 100% psychozy.','OVERDOSE','Go above 100% psychosis.',()=>AS.ovd>=1],
+ ['neuro','NEUROLEPTYK','Zbij psychozę z ponad 90% do zera (R).','NEUROLEPTIC','Drop psychosis from over 90% to zero (R).',()=>AS.neuro>=1],
+ ['sk7','CYBERCZARODZIEJ','Użyj wszystkich 7 cyberczarów.','CYBERSORCERER','Use all 7 cyberspells.',()=>bitN(AS.sk|0)>=7],
+ ['wp10','ARSENAŁ','Użyj wszystkich 10 broni.','ARSENAL','Use all 10 weapons.',()=>bitN(AS.wp|0)>=10],
+ ['dash','NIE MA MNIE','Zrób 100 dashy.','NOT HERE','Dash 100 times.',()=>AS.dash>=100],
+ ['fps60','OCZAMI POTWORA','Graj minutę w widoku FPS (F).','THROUGH ITS EYES','Play one minute in FPS view (F).',()=>AS.fpsT>=60],
+ ['fpsb','ZIMNA KREW','Pokonaj bossa w widoku FPS.','COLD BLOOD','Defeat a boss in FPS view.',()=>AS.fpsb>=1],
+ ['qlo','ZIEMNIAK 2270','Włącz tryb wydajności.','POTATO 2270','Turn on performance mode.',()=>AS.qlo>=1],
+ ['d1','POCZĄTEK','Zgiń po raz pierwszy.','THE BEGINNING','Die for the first time.',()=>AS.dth>=1],
+ ['d50','UPÓR','Zgiń 50 razy.','STUBBORN','Die 50 times.',()=>AS.dth>=50],
+ ['rt10','DZIESIĘĆ MINUT','Przetrwaj 10 minut w jednym runie.','TEN MINUTES','Survive 10 minutes in one run.',()=>AS.rt10>=1],
+ ['chr','WSZYSTKIE TWARZE','Zagraj każdą dostępną postacią.','ALL THE FACES','Play as every available character.',()=>{const a=mpAv();return a.length&&a.every(i=>(AS.chr|0)&(1<<i))}],
+ ...BOSSN.map((n,i)=>['b'+i,'POGROMCA: '+n,i==6?'Pokonaj CTHULHU (posiłki CYBERHASTURA w multi, trudność 2+).':'Pokonaj bossa '+n+'.','SLAYER: '+n,i==6?'Defeat CTHULHU (CYBERHASTUR\'s reinforcement in multiplayer, difficulty 2+).':'Defeat the boss '+n+'.',()=>(AS.bk|0)&(1<<i)]),
+ ['bnh','NIETYKALNY','Pokonaj bossa bez utraty tarczy.','UNTOUCHABLE','Defeat a boss without losing a shield.',()=>AS.bnh>=1],
+ ['bfast','EGZEKUCJA','Pokonaj bossa w mniej niż 60 sekund.','EXECUTION','Defeat a boss in under 60 seconds.',()=>AS.bfast>=1],
+ ['mpin','WSPÓLNA KREW','Wejdź do pokoju multiplayer.','SHARED BLOOD','Enter a multiplayer room.',()=>AS.mpin>=1],
+ ['host','GOSPODARZ','Stwórz pokój jako host.','THE HOST','Create a room as the host.',()=>AS.host>=1],
+ ['pwh','PAŁAC Z HASŁEM','Stwórz pokój z hasłem.','LOCKED PALACE','Create a password-protected room.',()=>AS.pwh>=1],
+ ['mpw','DRUŻYNA','Pokonaj bossa w multiplayerze.','THE TEAM','Defeat a boss in multiplayer.',()=>AS.mpw>=1],
+ ['mpw3','SUPER TRUDNA','Wygraj walkę w multi na trudności 3.','SUPER HARD','Win a multiplayer fight on difficulty 3.',()=>AS.mpw3>=1],
+ ['mpw4','PEŁNY SKŁAD','Wygraj w drużynie 4 lub więcej graczy.','FULL SQUAD','Win with a team of 4 or more players.',()=>AS.mpw4>=1],
+ ['mpw6','SZÓSTKA','Wygraj w składzie 6 graczy.','THE SIX','Win with a team of 6 players.',()=>AS.mpw6>=1],
+ ['mpwr','POKOJE Z BOSSEM','Wygraj tryb POKOJE Z BOSSEM.','ROOMS WITH A BOSS','Win the ROOMS WITH A BOSS mode.',()=>AS.mpwr>=1],
+ ['last','OSTATNI ŻYWY','Wygraj jako jedyny żywy gracz drużyny.','LAST ONE STANDING','Win as the only living player on the team.',()=>AS.last>=1],
+ ['rv1','IGŁA I KABEL','Wskrześ kolegę (przytrzymaj E).','NEEDLE AND CABLE','Revive a teammate (hold E).',()=>AS.rv>=1],
+ ['rv25','ANIOŁ STRÓŻ','Wskrześ kolegów 25 razy.','GUARDIAN ANGEL','Revive teammates 25 times.',()=>AS.rv>=25],
+ ['rvd','Z ZAŚWIATÓW','Zostań wskrzeszony.','BACK FROM BEYOND','Get revived.',()=>AS.rvd>=1],
+ ['pg50','TU! TU! TU!','Postaw 50 pingów (H).','HERE! HERE! HERE!','Place 50 pings (H).',()=>AS.pg>=50],
+ ['emo','EMOCJONALNY','Użyj wszystkich 6 emotek (J+cyfra).','EMOTIONAL','Use all 6 emotes (J+digit).',()=>bitN(AS.emo|0)>=6],
+ ['ch50','GADUŁA','Wyślij 50 wiadomości na czacie.','CHATTERBOX','Send 50 chat messages.',()=>AS.ch>=50],
+ ['hb','HEADBANG','Tańcz mosh solo przez 10 sekund (J+6 w pałacu).','HEADBANG','Mosh solo for 10 seconds (J+6 in the palace).',()=>AS.hbT>=10],
+ ['slam','SLAM','Zatańcz mosh w parze.','SLAM','Mosh as a pair.',()=>AS.slam>=1],
+ ['pit','CIRCLE PIT','Zatańcz w circle picie 3 lub więcej osób.','CIRCLE PIT','Join a circle pit of 3 or more.',()=>AS.pit>=1],
+ ['pit6','ŚCIANA ŚMIERCI','Zatańcz w circle picie 6 osób.','WALL OF DEATH','Join a circle pit of 6.',()=>AS.pit6>=1],
+ ['dj','DJ PAŁACU','Włącz każdą płytę w szafie grającej.','PALACE DJ','Play every record on the jukebox.',()=>((AS.jb|0)&30)==30],
+ ['sofa','KANAPOWIEC','Przesiedź 60 sekund na kanapie.','COUCH DWELLER','Sit on a couch for 60 seconds.',()=>AS.sofaT>=60],
+ ['spec','OBSERWATOR','Obejrzyj 30 sekund walki jako duch.','THE WATCHER','Watch 30 seconds of a fight as a ghost.',()=>AS.specT>=30],
+ ['mvp','WYBRANIEC SZUMU','Zostań MVP rankingu pokoju.','CHOSEN BY THE STATIC','Become the MVP of a room ranking.',()=>AS.mvp>=1],
+ ['corpse','TRUPI POSŁANIEC','Zdobądź tytuł TRUPI POSŁANIEC.','CORPSE COURIER','Earn the CORPSE COURIER title.',()=>AS.corpse>=1],
+ ['replay','POWTÓRKA','Obejrzyj powtórkę śmierci drużyny.','REPLAY','Watch the replay of your team\'s death.',()=>AS.replay>=1],
+ ['crown','KORONA','Przejmij pokój po wyjściu hosta.','THE CROWN','Take over a room after the host leaves.',()=>AS.crown>=1],
+ ['ready','WSZYSCY GOTOWI','Wystartuj walkę, gdy cała drużyna jest gotowa.','ALL READY','Start a fight with the whole team ready.',()=>AS.ready>=1]];
+ACH.push(['all','KOLEKCJONER','Zdobądź wszystkie pozostałe osiągnięcia.','COLLECTOR','Unlock every other achievement.',()=>ACH.every(a=>a[0]=='all'||AU[a[0]])]);
+function achCheck(){for(const a of ACH)if(!AU[a[0]]){let ok=0;try{ok=a[5]()}catch(e){}if(ok){AU[a[0]]=Date.now();achQ.push(a);achDirty=1}}
+ if(achDirty){achDirty=0;try{localStorage.setItem('fh_ach',JSON.stringify(AU));localStorage.setItem('fh_achs',JSON.stringify(AS))}catch(e){}}}
+function achPopD(){if(!achPop&&achQ.length){achPop={a:achQ.shift(),t:T};if(A){const t=A.currentTime;[784,988,1175,1568].forEach((f,i)=>o(t+i*.07,f,.14,.07,'square',f*2))}}if(!achPop)return;const a2=T-achPop.t;if(a2>3.6){achPop=null;return}
+ const en=EN_(),a=achPop.a,w=200,X=Math.round(HW/2-w/2),Y=Math.round(32-Math.max(0,.25-a2)*240-Math.max(0,a2-3.3)*240);x.setTransform(hk,0,0,hk,ox,oy);const G0=g;g=x;
+ dfill('#05030a',.92,X,Y,w,28);rc(X,Y,w,1,'#ffe066');rc(X,Y+27,w,1,'#ffe066');rc(X,Y,1,28,'#ffe066');rc(X+w-1,Y,1,28,'#ffe066');
+ rc(X+6,Y+6,14,3,'#ffe066');rc(X+8,Y+9,10,6,'#ffe066');rc(X+11,Y+15,4,3,'#c89a30');rc(X+8,Y+18,10,2,'#ffe066');rc(X+4,Y+7,2,4,'#ffe066');rc(X+20,Y+7,2,4,'#ffe066');rc(X+10,Y+10,2,2,'#ffffff');
+ tx(en?'ACHIEVEMENT UNLOCKED':'OSIĄGNIĘCIE ODBLOKOWANE',X+28,Y+5,'#c8b8ff',8,0,'#000');const L0=LANG;LANG='pl';tx(en?a[3]:a[1],X+28,Y+15,(T*6|0)%2?'#ffe066':'#ffffff',8,0,'#000');LANG=L0;g=G0}
+/* liczenie zdarzeń */
+{const _kl=kill,_bd=bossDie,_hu=hurt,_sk=secEnd,_rv=mpRv,_rz=mpRez,_ch=mpChat,_pg=mpPing,_em=mpEmo,_hd=mpHData,_dm=dmg,_kd=onkeydown,_fi=mpFight,_end=mpEnd,_go=mpGo,_cd=mpCData;
+ mpHData=function(c2,d){if(d.t=='jb'){mpJb(d.v|0);return}if(d.t=='stt'){const G=MP.pl[c2.mid];if(G&&G.chr>=0&&d.s){const s=d.s,n=v=>+v||0;MP.rkS=MP.rkS||{};MP.rkS[G.id]={id:G.id,n:G.nick,c:G.chr,dm:n(s.dm),k:n(s.k),dth:n(s.dth),rv:n(s.rv),hit:n(s.hit),mv:n(s.mv),ps:n(s.ps),ch:n(s.ch),pg:n(s.pg),sk:n(s.sk),ml:n(s.ml),fd:s.fd==null?-1:n(s.fd)}}return}
+  MP.rem=1;try{_hd(c2,d)}finally{MP.rem=0}};
+ mpCData=function(d){if(d.t=='rk'&&Array.isArray(d.L)){mpShowRk(d.L.slice(0,10));return}MP.rem=1;try{_cd(d)}finally{MP.rem=0}};
+ dmg=function(e,d,...a){const w=!e.dead,h0=e.hp;const r=_dm(e,d,...a);if(MP.on&&MP.ph=='fight'&&MP.S&&!MP.rem&&!MP.dieOK&&w&&typeof e.hp=='number'&&typeof h0=='number')MP.S.dm+=M(0,h0-e.hp);return r};
+ kill=function(e,big,src,sty){const w=e.dead,r=_kl(e,big,src,sty);if(!w&&e.dead&&!e.bs&&sc=='play'&&!MP.rem&&!MP.dieOK&&!MP.spec){achEv('k');if(sty=='m')achEv('ml');if(sty=='g')achEv('kg');if(sty=='r')achEv('kr');if(sty=='d')achEv('kd');if(wp==2)achEv('kv');if(MP.on&&MP.S){MP.S.k++;if(sty=='m')MP.S.ml++}}return r};
+ bossDie=function(B){const w=B.dead;_bd(B);if(!w&&B.dead&&!MP.spec&&(sc=='play')){AS.bk=(AS.bk|0)|(1<<(B.ty|0));achDirty=1;if(!B.isx){if(!MP.on)achEv('solob');if(isFPS)achEv('fpsb');if(B===achB&&!MP.dead){if(achPd==achBH)achEv('bnh');if(T-achBT<60)achEv('bfast')}}}};
+ hurt=function(){const r=_hu.apply(this,arguments);if(r&&!(MP.on&&MP.sw)){achPd++;if(MP.on&&MP.S)MP.S.hit++}return r};
+ secEnd=function(){const n=RT.length,h=SEC.h,nn=SEC.n;_sk();if(!MP.on&&RT.length>n){achEv('s1');if(RT[RT.length-1].g=='S')achEv('sS');if(h==0&&nn>0)achEv('nh')}};
+ mpRv=function(id){if(MP.S)MP.S.rv++;achEv('rv');return _rv(id)};
+ mpRez=function(){const w=MP.dead;_rz();if(w&&!MP.dead)achEv('rvd')};
+ mpChat=function(t){if(String(t||'').trim()){achEv('ch');if(MP.S)MP.S.ch++}return _ch(t)};
+ mpPing=function(){const t0=MP.pgT;_pg();if(MP.pgT!==t0){achEv('pg');if(MP.S)MP.S.pg++}};
+ mpEmo=function(k2){const t0=MP.emT;_em(k2);if(MP.emT!==t0)achBit('emo',k2)};
+ onkeydown=e=>{if(e.code=='Space'&&!e.repeat&&sc=='play'&&!pz&&!(MP.on&&(MP.typ!=null||MP.spec)))achEv('dash');if(e.code=='Tab'&&MP.on&&MP.rk&&!MP.rkH&&MP.typ==null){MP.rkH=1;e.preventDefault();return}_kd(e)};
+ mpFight=function(ty){MP.S=mpS0();MP.rk=null;MP.rpl=null;RPn=0;MP.sit=null;MP.dn=0;return _fi(ty)};
+ mpEnd=function(w){const was=MP.endT;_end(w);if(was||!MP.endT)return;
+  if(!MP.spec){if(w){achEv('mpw');if(MP.dif>=3)achEv('mpw3');const n=1+mpFr().length;if(n>=4)achEv('mpw4');if(n>=6)achEv('mpw6');if(MP.mode)achEv('mpwr');if(!MP.dead&&mpFr().length&&mpFr().every(G=>G.dead))achEv('last')}}
+  if(!w){MP.endT=6.6;rbStart()}
+  const S=MP.S||mpS0();if(MP.host){MP.rkS={};if(!MP.spec)MP.rkS[0]=Object.assign({id:0,n:mpNick,c:CHR},S);setTimeout(()=>{if(MP.on&&MP.host)mpRank()},1300)}else if(!MP.spec)mpSend(null,{t:'stt',s:S})};
+ mpGo=function(f){if(f!==1&&MP.host&&MP.ph=='lobby'&&!(MP.cd>0)&&mpFr().length>=1&&mpFr().every(G=>G.rd))achEv('ready');return _go(f)}}
+function achTick(dt){if(sc=='play'&&!pz){if(!MP.spec){if(SC.cb>=8)AS.cb8=1;if(SC.cb>=20)AS.cb20=1;if(!MP.on){if(SC.s>=10000)AS.sc10=1;if(SC.s>=50000)AS.sc50=1;if(RS.t>=600)AS.rt10=1;if(LV>=1)AS.lv2=1}
+   if(ps>=67)AS.ps67=1;if(ps>100)AS.ovd=1;if(achPs>90&&ps<=0)AS.neuro=1;achPs=ps;
+   for(let i=0;i<7;i++)if(RS.sk[i]>0)AS.sk=(AS.sk|0)|(1<<i);AS.wp=(AS.wp|0)|(1<<wp);if(!MP.on||!MP.spec)AS.chr=(AS.chr|0)|(1<<CHR);if(isFPS)AS.fpsT=(AS.fpsT||0)+dt}
+  if(BOSS&&!BOSS.dead&&BOSS!==achB){achB=BOSS;achBH=achPd;achBT=T}
+  if(MP.on){AS.mpin=1;if(MP.host){AS.host=1;if(MP.pw)AS.pwh=1;if(MP.wc)AS.crown=1}else MP.wc=1;if(MP.spec&&MP.ph=='fight')AS.specT=(AS.specT||0)+dt;if(MP.sit)AS.sofaT=(AS.sofaT||0)+dt}}
+ if(window.QLO)AS.qlo=1;
+ const dd=MP.on?MP.dead:sc=='dead';if(dd&&!achTick.d){achEv('dth');if(MP.on&&MP.S){MP.S.dth++;if(MP.S.fd<0)MP.S.fd=T-MP.S.t0}}achTick.d=dd;
+ if(MP.on&&MP.S&&MP.ph=='fight'&&!MP.dead&&!MP.spec){const l=achTick.l;if(l)MP.S.mv+=Math.min(60,Math.hypot(p.x-l[0],p.y-l[1]));achTick.l=[p.x,p.y];MP.S.ps=M(MP.S.ps,ps);let s=0;for(const v of RS.sk)s+=v;MP.S.sk=M(MP.S.sk,s-(MP.S.sk0==null?(MP.S.sk0=s):MP.S.sk0))}else achTick.l=null;
+ if((achChkT-=dt)<=0){achChkT=.5;achDirty=1;achCheck()}}
+/* --- stan: taniec i szafa w pakietach --- */
+/* --- podpięcia: klawisze pałacu, tik, rysowanie, HUD, pętla --- */
+{const _ky=mpKey,_tk=mpTick,_pl=pl,_hs=hudSmall,_lp=loop,_lb=mpLobby;
+ mpKey=function(e){const c2=e.code;if(MP.typ!=null)return _ky(e);
+  if(MP.ph=='lobby'&&MP.jk&&(c2=='Digit6'||c2=='Numpad6')){if(!e.repeat&&!MP.spec){MP.dn^=1;MP.sit=null;MP.dnA={x:p.x,y:p.y};MP.dnTh=null;achBit('emo',5);if(MP.dn){skTxt=EN_()?'MOSH! (MOVE = STOP)':'MOSH! (RUCH = KONIEC)';skMsg=1.6}}return 1}
+  if(c2=='KeyE'&&MP.ph=='lobby'&&!MP.dead){if(mpNearJB()){if(!e.repeat)jbNext();return 1}const S=!MP.spec&&mpNearSofa();if(S||MP.sit){if(!e.repeat){if(MP.sit){p.y=MP.sit.y-54;MP.sit=null;MP.px=p.x;MP.py=p.y}else{const sx=Math.min(2,Math.max(0,Math.floor((p.x/3-S[0])/20)));MP.sit={x:(S[0]+10+sx*20)*3,y:(S[1]+7)*3};MP.dn=0}}return 1}}
+  return _ky(e)};
+ mpLobby=function(){_lb();MP.sit=null;MP.dn=0};
+ mpTick=function(dt){_tk(dt);if(!MP.on)return;
+  if(MP.jb!==MP.jbL){if(MP.jbL!=null&&MP.ph=='lobby'){skTxt=(EN_()?'JUKEBOX: ':'SZAFA: ')+JBN[MP.jb|0][EN_()?1:0];skMsg=2}MP.jbL=MP.jb;achBit('jb',MP.jb|0)}
+  if(MP.sit){if(k.KeyW||k.KeyA||k.KeyS||k.KeyD||k.ArrowUp||k.ArrowDown||k.ArrowLeft||k.ArrowRight||MP.ph!='lobby'){if(MP.ph=='lobby'){p.y=MP.sit.y-54}MP.sit=null}else{p.x=MP.sit.x;p.y=MP.sit.y;p.vx=p.vy=0;MP.px=p.x;MP.py=p.y}}
+  mpDance(dt)};
+ pl=function(){if(!MP.on)return _pl();const sv=[],dn=o2=>{sv.push([o2,o2.y,o2.a]);o2.y-=Math.abs(Math.sin(T*9+o2.x*.01))*4;o2.a=(o2.a||0)+Math.sin(T*14+o2.x*.02)*.55};
+  if(MP.ph=='lobby'){if(MP.dn)dn(p);for(const G of mpAll())if(G.dn&&G.chr>=0)dn(G)}try{_pl()}finally{for(const[o2,y,a]of sv){o2.y=y;o2.a=a}}if(MP.ph=='lobby')mpDnDraw()};
+ hudSmall=function(){_hs();if(!MP.on)return;mpRkUI();const MX=HW>>1;
+  if(MP.ph=='lobby'&&MP.typ==null){const L0=LANG;let s=null;if(mpNearJB())s=(EN_()?'E JUKEBOX: ':'E SZAFA GRAJĄCA: ')+JBN[MP.jb|0][EN_()?1:0];else if(MP.sit)s=EN_()?'E / MOVE = STAND UP':'E / RUCH = WSTAŃ';else if(!MP.spec&&mpNearSofa())s=EN_()?'E SIT':'E USIĄDŹ';
+   if(s){LANG='pl';tx(s,MX,HH-150,'#ffe066',8,1,'#000');LANG=L0}}};
+ let aL=0;loop=function(ts){_lp(ts);const adt=Math.min(.05,(ts-aL)/1000||0);aL=ts;achTick(adt);if(MP.on&&MP.ph=='fight'&&!MP.endT&&sc=='play'&&T-RPt>=.1){RPt=T;rbRec()}if(MP.rpl&&MP.on)rbDraw();achPopD()}}
+/* ekran OSIĄGNIĘCIA (menu główne) */
+MI.splice(3,0,'OSIĄGNIĘCIA');MALT.splice(3,0,'TROFEA ZMARŁYCH');
+{const _ma=menuAct,_ua=uiAbout,_mk=menuKey,_mc=menuClick;
+ menuAct=function(i){if(i==3){achSel=0;mgo('ach');return}_ma(i>3?i-1:i)};
+ uiAbout=function(){if(ms!='ach')return _ua();const en=EN_(),n=ACH.filter(a=>AU[a[0]]).length;head(en?'ACHIEVEMENTS':'OSIĄGNIĘCIA');tx(n+' / '+ACH.length,CX,33,'#ffe066',8,1,'#000');
+  const top=Math.max(0,Math.min(achSel-3,ACH.length-8)),L0=LANG;
+  for(let j=0;j<8&&top+j<ACH.length;j++){const i=top+j,a=ACH[i],u=!!AU[a[0]],y=44+j*19,sl=i==achSel,r=[16,y-2,SW-32,19];if(m.mv&&inr(r)&&achSel!=i){achSel=i;mblip(0)}
+   if(sl){dfill('#ff2fd0',.2,r[0],r[1],r[2],r[3]);rc(r[0],r[1],r[2],1,'#ff2fd0');rc(r[0],r[1]+r[3]-1,r[2],1,'#ff2fd0')}
+   rc(20,y,9,9,u?'#ffe066':'#2a1a3a');if(u){rc(22,y+2,5,3,'#05030a');rc(24,y+5,1,2,'#05030a')}else rc(23,y+3,3,3,'#4a3a5a');
+   LANG='pl';tx((i+1)+'. '+(en?a[3]:a[1]),34,y,u?'#ffe066':'#8a7aa8',8,0,'#000');tx(en?a[4]:a[2],34,y+9,u?'#c8b8ff':'#5a4a6a',8,0,null);LANG=L0}m.mv=0;
+  tx(en?'ARROWS · SCROLL':'STRZAŁKI · PRZEWIJANIE',SW-8,200,'#c8b8ff',8,2,'#000');backBtn()};
+ menuKey=function(e){if(ms!='ach')return _mk(e);au();const c2=e.code;if(c2=='Escape'||c2=='Backspace'){mgo('main');return}
+  if(c2=='ArrowUp'||c2=='KeyW'){achSel=(achSel+ACH.length-1)%ACH.length;mblip(0)}else if(c2=='ArrowDown'||c2=='KeyS'){achSel=(achSel+1)%ACH.length;mblip(0)}else if(c2=='PageDown'){achSel=Math.min(ACH.length-1,achSel+8)}else if(c2=='PageUp'){achSel=Math.max(0,achSel-8)}};
+ menuClick=function(e){if(ms!='ach')return _mc(e);au();if(!e.button&&inr(BACK))mgo('main')};
+ addEventListener('wheel',e=>{if(sc=='title'&&ms=='ach'){achSel=Math.max(0,Math.min(ACH.length-1,achSel+(e.deltaY>0?1:-1)))}},{passive:true})}
+for(const[q,e]of[['OSIĄGNIĘCIA','ACHIEVEMENTS'],['TROFEA ZMARŁYCH','TROPHIES OF THE DEAD']])ENX.set(q,e);ENC.clear();
 
 /* ===== [JAKOŚĆ] OPCJE > TRYB WYDAJNOŚCI (laptop). Włączony: bez pikselowego postprocessu (glitch, RGB-split, falowanie, dithering kolorów),
    bez gradingu intro i wstrząsów, płótno bez mnożnika HiDPI. Auto: przy WYSOKIEJ i średnio < 40 FPS przez 4 s w grze przełącza na NISKĄ (raz, jeśli gracz sam nie wybrał). */
