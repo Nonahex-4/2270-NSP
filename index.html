@@ -4473,7 +4473,7 @@ const mpNew=()=>({dn:0,jb:0,sit:null,emo:{},pgs:[],ban:new Set(),gone:{},cd:0,rd
 let mpPw='',MP=mpNew(),mpRow=0,mpNick=(()=>{try{return localStorage.getItem('fh_nick')||''}catch(e){return''}})(),mpCode='',mpMsg='',mpChr=CHR,mpBusy=0;
 MI.splice(1,0,'GRA WIELOOSOBOWA');MALT.splice(1,0,'WSPÓLNA KREW');/* menu: GRAJ SAM, GRA WIELOOSOBOWA, OPCJE, O GRZE */
 /* --- PAŁAC 2270 (lobby): sala 32x22 komórek, cztery filary, wejście od dołu; schody, fontanna i dekor rysuje mpPalace() --- */
-{const G=[];for(let r=0;r<MGH;r++){let s='';for(let c=0;c<MGW;c++){const In=(c>=8&&c<=39&&r>=5&&r<=26)||(r>=27&&r<=28&&c>=22&&c<=25),O=(c==10||c==11||c==36||c==37)&&(r==13||r==14||r==21||r==22);s+=!In?'#':O?'O':r==24&&c==23?'P':'.'}G.push(s)}
+{const G=[];for(let r=0;r<MGH;r++){let s='';for(let c=0;c<MGW;c++){const In=(c>=8&&c<=39&&r>=5&&r<=26)||(r>=27&&r<=28&&c>=22&&c<=25),O=(c==10||c==11||c==36||c==37)&&(r==13||r==14);s+=!In?'#':O?'O':r==24&&c==23?'P':'.'}G.push(s)}
  while(MAPS.length%SPB>=SPB-1)MAPS.push({n:'-',th:4,g:G});MP.LI=MAPS.length;MAPS.push({n:'PAŁAC 2270',th:4,g:G})}
 const mpLI=MP.LI,mpAv=()=>[0,1,2,3,4,5,6,7,8,9,10,11,12].filter(i=>CH[i]&&CH[i].on),mpAll=()=>Object.values(MP.pl);
 function mpTaken(c,ex){if(ex!==0&&!MP.spec&&CHR==c)return 1;return mpAll().some(G=>G.id!==ex&&G.chr==c)}
@@ -5119,6 +5119,62 @@ MI.splice(3,0,'OSIĄGNIĘCIA');MALT.splice(3,0,'TROFEA ZMARŁYCH');
  addEventListener('wheel',e=>{if(sc=='title'&&ms=='ach'){achSel=Math.max(0,Math.min(ACH.length-1,achSel+(e.deltaY>0?1:-1)))}},{passive:true})}
 for(const[q,e]of[['OSIĄGNIĘCIA','ACHIEVEMENTS'],['TROFEA ZMARŁYCH','TROPHIES OF THE DEAD']])ENX.set(q,e);ENC.clear();
 
+/* ===== [REKINEK KIU] akwarium w pałacu (lewy dolny róg). E: nakarm -> rekin podpływa i je -> przy szybie E: pogłaszcz (serduszka).
+   5 s bez głaskania = odpływa, trzeba znowu nakarmić. Zdarzenia przez hosta, widoczne u wszystkich. ===== */
+const MPAQ=[106,280,44,36];let KIU={fT:-99,pT:-99,n:'',pn:'',hx:126,px:127,py:305,eat:0,c:0};try{KIU.c=+localStorage.getItem('fh_kiu')||0}catch(e){}
+const mpNearAQ=()=>MP.ph=='lobby'&&(MP.lv|0)==0&&mpInR(p.x/3,p.y/3,MPAQ,14);
+{const _ok=mpOk;mpOk=function(x,y,lv){if(!lv&&mpInR(x/3,y/3,MPAQ,4))return 0;return _ok(x,y,lv)}}
+const kiuSt=()=>{const a=T-KIU.fT;if(a<1.4)return'feed';return T-Math.max(KIU.fT+1.4,KIU.pT)<5?'near':'idle'};
+function kiuTgt(){const[x,y,w,h]=MPAQ,st=kiuSt(),fx2=N(x+w-10,M(x+10,KIU.hx));
+ if(st=='feed'){const a=T-KIU.fT,i=N(2,Math.floor(M(0,a-1)/.2));return[fx2-3+i*3-(KIU.d||1)*8,N(y+h-9,y+3+M(0,a-.3)*16),st]}
+ if(st=='near')return[fx2,y+6+Math.sin(T*3)*.6,st];return[x+w/2+Math.sin(T*.6)*13,y+h/2+Math.sin(T*1.3)*3,st]}
+function kiuD(){const[x,y,w,h]=MPAQ,t=T;
+ /* szafka pod akwarium i szyba z metalową ramą */rc(x-3,y-3,w+6,h+6,'#000');rc(x-2,y-2,w+4,h+4,'#5a6a78');rc(x-2,y-2,w+4,1,'#c8d8e8');rc(x-2,y+h+1,w+4,1,'#2a3a48');
+ for(const[cx,cy]of[[x-2,y-2],[x+w-1,y-2],[x-2,y+h-1],[x+w-1,y+h-1]])rc(cx,cy,3,3,'#a8b8c8');
+ /* woda: ciemniej w głębi, jaśniej przy powierzchni */const W=['#1a6aa8','#16609c','#125690','#0e4c84','#0c4478','#0a3c6c','#083462'];for(let j=0;j<h;j++)rc(x,y+j,w,1,W[N(6,j*7/h|0)]);
+ /* kaustyki: wędrujące plamki światła */for(let i=0;i<9;i++){const cx=x+((i*13+t*(4+i%3))%w),cy=y+3+((i*7)%(h-10))+Math.sin(t*1.7+i)*1.5;dfill('#8ad8ff',.18+.1*Math.sin(t*3+i),Math.round(cx),Math.round(cy),3,1)}
+ /* promienie z lampy */for(let i=0;i<3;i++){const bx=x+8+i*14+Math.sin(t*.8+i)*2;for(let j=0;j<h-8;j+=2)dfill('#c8f0ff',.06,Math.round(bx+j*.25),y+j,3,2)}
+ /* dno: piasek, kamienie, zamek, rośliny */rc(x,y+h-6,w,6,'#b8985a');rc(x,y+h-6,w,1,'#d8b878');for(let i=0;i<w;i+=3)rc(x+i,y+h-4+(i%2),1,1,'#e8c888');
+ rc(x+w-14,y+h-12,8,7,'#6a5a6a');rc(x+w-14,y+h-14,2,2,'#6a5a6a');rc(x+w-11,y+h-14,2,2,'#6a5a6a');rc(x+w-8,y+h-14,2,2,'#6a5a6a');rc(x+w-11,y+h-9,2,4,'#1a1020');
+ rc(x+12,y+h-8,5,3,'#4a4a5a');rc(x+18,y+h-7,3,2,'#5a5a6a');
+ for(const[px,c,n]of[[x+3,'#1a8a3a',5],[x+6,'#2aa84a',4],[x+w-4,'#1a9a40',6],[x+24,'#2aa84a',3]])for(let j=0;j<n;j++)rc(px+Math.round(Math.sin(t*2+j*.7+px)*1.2),y+h-7-j*3,2,3,j%2?c:'#38c860');
+ /* bąbelki z napowietrzacza */rc(x+w-5,y+h-7,2,2,'#2a3a48');for(let i=0;i<6;i++){const a2=(t*.7+i/6)%1,bx=x+w-4+Math.sin(a2*12+i)*1.5;rc(Math.round(bx),Math.round(y+h-8-a2*(h-10)),1+(i%2),1+(i%2),'#c8f4ff')}
+ const a=T-KIU.fT,fx2=N(x+w-10,M(x+10,KIU.hx));for(let i=0;i<3;i++){const t0=i*.2,eat=1+i*.2;if(a>t0&&a<eat)rc(Math.round(fx2-3+i*3),Math.round(N(y+h-8,y+1+(a-t0)*16)),2,2,i%2?'#c86a2a':'#e89a4a')}
+ if(a>=1&&a<1.5&&!KIU.eat){KIU.eat=1;if(A){const tt=A.currentTime;o(tt,180,.06,.12,'square',90);o(tt+.2,160,.06,.1,'square',80)}}
+ const[tx2,ty2,st]=kiuTgt(),f=N(1,(st=='idle'?1.5:4)/60);const ox2=KIU.px;KIU.px+=(tx2-KIU.px)*f;KIU.py+=(ty2-KIU.py)*f;if(Math.abs(KIU.px-ox2)>.02)KIU.d=KIU.px-ox2>0?1:-1;
+ const X=Math.round(KIU.px),Y=Math.round(KIU.py),d=st=='near'?(KIU.hx>=x+w/2?1:-1):(KIU.d||1),pt=T-KIU.pT<2.5,tw=Math.sin(T*(pt?22:st=='near'?10:6))*(pt?2.5:1.3);
+ /* cień na dnie */dfill('#000',.25,X-8,y+h-6,16,2);
+ /* rekinek z góry: ogon (płetwa ogonowa w kształcie półksiężyca), trzon, tułów, płetwy, oczy */
+ poly([[X-d*9,Y+tw*.3],[X-d*15,Y-5+tw],[X-d*13,Y+tw*.6],[X-d*15,Y+4+tw],[X-d*9,Y+1+tw*.3]],'#3a5a76');
+ poly([[X+d*10,Y],[X+d*7,Y-3],[X-d*2,Y-4],[X-d*9,Y-1+tw*.3],[X-d*9,Y+1+tw*.3],[X-d*2,Y+4],[X+d*7,Y+3]],'#000');
+ poly([[X+d*9,Y],[X+d*6,Y-2.5],[X-d*2,Y-3.4],[X-d*8,Y-.6+tw*.3],[X-d*8,Y+.6+tw*.3],[X-d*2,Y+3.4],[X+d*6,Y+2.5]],'#6a8cac');
+ poly([[X+d*7,Y],[X+d*4,Y-1.5],[X-d*4,Y-1.6],[X-d*4,Y-.4],[X+d*4,Y+.2]],'#8aacc8');
+ poly([[X+d*2,Y-3],[X-d*3,Y-8],[X-d*1,Y-3]],'#4a6c8c');poly([[X+d*2,Y+3],[X-d*3,Y+8],[X-d*1,Y+3]],'#4a6c8c');
+ poly([[X,Y-1],[X-d*4,Y-.5],[X-d*4,Y+.5],[X,Y+1]],'#3a5a7a');
+ for(let i=0;i<3;i++)rc(X+d*(3-i),Y-3,1,1,'#3a5a76');
+ rc(X+d*7-(d<0?1:0),Y-2,1,1,'#000');rc(X+d*7-(d<0?1:0),Y+1,1,1,'#000');
+ if(st=='feed'&&a>.9&&(T*8|0)%2)rc(X+d*9-(d<0?2:0),Y-1,2,2,'#ffffff');if(st=='near'){rc(X+d*8-(d<0?1:0),Y-3,1,1,'#ff9ab8');rc(X+d*8-(d<0?1:0),Y+2,1,1,'#ff9ab8')}
+ /* odblask szyby i linia wody */dfill('#e8f8ff',.18,x,y,w,2);rc(x+2,y+3,1,8,'#c8f0ff');rc(x+3,y+2,6,1,'#c8f0ff');dfill('#ffffff',.08,x+w-10,y+4,2,h-12)}
+/* napisy nad obiektami pałacu, gdy gracz jest blisko */
+function mpLbl(){const L0=LANG,en=EN_();LANG='pl';
+ if(mpNearAQ()){const[x,y,w]=MPAQ;tx(en?'KIU THE SHARK':'REKINEK KIU',x+w/2,y-11,(T*2|0)%2?'#ff9ab8':'#ffe066',8,1,'#000')}
+ if(mpNearJB()){const[x,y,w]=MPJB;tx(en?'JUKEBOX':'SZAFA GRAJĄCA',x+w/2,y-24,'#00e5ff',8,1,'#000')}LANG=L0}
+function kiuEv(k2,n,hx){if(k2=='f'){if(kiuSt()!='idle')return 0;KIU.fT=T;KIU.n=n;KIU.hx=hx;KIU.eat=0;if(A){const t=A.currentTime;for(let i=0;i<3;i++)o(t+i*.2,300+i*40,.05,.04,'square',200)}return 1}
+ if(kiuSt()!='near')return 0;KIU.pT=T;KIU.pn=n;if(A){const t=A.currentTime;[1047,1319,1568].forEach((f,i)=>o(t+i*.06,f,.1,.05,'sine',f*1.5))}
+ for(let i=0;i<10;i++)fx.push({x:KIU.px*3+(R()-.5)*30,y:KIU.py*3,vx:(R()-.5)*30,vy:-50-R()*40,l:.7+R()*.4,c:R()<.5?'#ff4a8a':'#ff9ab8',s:2});return 1}
+function kiuOver(){const st=kiuSt(),sx=KIU.px,sy=KIU.py,L0=LANG,en=EN_();LANG='pl';
+ if(st=='near'){const a=T-KIU.pT;if(a<2.5){for(let i=0;i<3;i++){const b=(a*1.2+i/3)%1,X=Math.round(sx+(i-1)*8+Math.sin(b*7+i)*3),Y=Math.round(sy-8-b*20);if(b<.95)for(let j=0;j<MPHT.length;j++)for(let ii=0;ii<7;ii++)if(MPHT[j][ii]=='#')rc(X-3+ii,Y+j,1,1,i%2?'#ff9ab8':'#ff4a8a')}
+}
+}LANG=L0}
+{const _bm=bossMark,_pl=pl,_ky=mpKey,_hd=mpHData,_cd=mpCData,_hs=hudSmall;
+ bossMark=function(){_bm();if(MP.on&&MP.ph=='lobby')kiuD()};
+ pl=function(){_pl();if(MP.on&&MP.ph=='lobby'){mpLbl();kiuOver()}};
+ mpKey=function(e){if(MP.typ==null&&e.code=='KeyE'&&mpNearAQ()&&!MP.dead){if(!e.repeat){const st=kiuSt(),k2=st=='idle'?'f':st=='near'?'p':null,hx=p.x/3;
+   if(k2&&kiuEv(k2,mpNick,hx)){KIU.c+=k2=='p'?1:0;try{localStorage.setItem('fh_kiu',KIU.c)}catch(x2){}if(MP.host)mpAllSend({t:'kiu',k:k2,n:mpNick,x:mpR(hx)});else mpSend(null,{t:'kiu',k:k2,x:mpR(hx)})}}return 1}return _ky(e)};
+ mpHData=function(c2,d){if(d.t=='kiu'){const G=MP.pl[c2.mid],k2=d.k=='p'?'p':'f',hx=+d.x||MPAQ[0]+20;if(G&&(kiuEv(k2,G.nick,hx)||(k2=='f'?KIU.n==G.nick&&T-KIU.fT<.5:KIU.pn==G.nick&&T-KIU.pT<.5)))mpAllSend({t:'kiu',k:k2,n:G.nick,x:mpR(hx)});return}_hd(c2,d)};
+ mpCData=function(d){if(d.t=='kiu'){const n=String(d.n||'?').slice(0,12);if(n===mpNick&&(d.k=='p'?T-KIU.pT<1:T-KIU.fT<1))return;kiuEv(d.k=='p'?'p':'f',n,+d.x||MPAQ[0]+20);return}_cd(d)};
+ hudSmall=function(){_hs();if(MP.on&&MP.ph=='lobby'&&MP.typ==null&&mpNearAQ()){const st=kiuSt(),en=EN_(),L0=LANG;LANG='pl';
+   tx(st=='idle'?(en?'E: FEED KIU THE LITTLE SHARK':'E: NAKARM REKINKA KIU'):st=='near'?(en?'E: PET KIU ('+KIU.c+')':'E: POGŁASZCZ REKINKA KIU ('+KIU.c+')'):(en?'KIU IS EATING...':'KIU JE...'),HW>>1,HH-160,st=='near'?'#ff9ab8':'#ffe066',8,1,'#000');LANG=L0}}}
 /* ===== [JAKOŚĆ] OPCJE > TRYB WYDAJNOŚCI (laptop). Włączony: bez pikselowego postprocessu (glitch, RGB-split, falowanie, dithering kolorów),
    bez gradingu intro i wstrząsów, płótno bez mnożnika HiDPI. Auto: przy WYSOKIEJ i średnio < 40 FPS przez 4 s w grze przełącza na NISKĄ (raz, jeśli gracz sam nie wybrał). */
 let QMAN=0,qFps=60,qLow=0;try{window.QLO=localStorage.getItem('fh_q')=='0';QMAN=localStorage.getItem('fh_q')!=null}catch(e){}
