@@ -5448,6 +5448,15 @@ if(MOB){
   KI=document.createElement('input');/* ukryte pole: natywna klawiatura telefonu */
  KI.type='text';KI.autocomplete='off';KI.spellcheck=false;KI.setAttribute('autocorrect','off');KI.setAttribute('autocapitalize','characters');
  KI.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;z-index:-1';document.body.appendChild(KI);
+ /* [OBRÓT] pion: przycisk GRAJ -> pełny ekran + blokada poziomu; gdzie blokada nie działa (iOS), kanwa obrócona CSS o 90° (TC.rot),
+    a innerWidth/innerHeight podmienione, więc cała gra liczy się jak w poziomie; dotyk przeliczany w tp() */
+ const gi=n=>{let o=window,d;while(o&&!(d=Object.getOwnPropertyDescriptor(o,n)))o=Object.getPrototypeOf(o);return d&&d.get?d.get.bind(window):null},giW=gi('innerWidth'),giH=gi('innerHeight'),RW=()=>giW?giW():innerWidth,RH=()=>giH?giH():innerHeight;
+ let canRot=0;if(giW&&giH)try{Object.defineProperty(window,'innerWidth',{get:()=>TC.rot?giH():giW(),configurable:true});Object.defineProperty(window,'innerHeight',{get:()=>TC.rot?giW():giH(),configurable:true});canRot=1}catch(e){}
+ const tp=t=>TC.rot?{identifier:t.identifier,clientX:t.clientY,clientY:RW()-t.clientX}:t;
+ {const _rs=rs;rs=function(){_rs();const S=c.style;if(TC.rot){S.position='fixed';S.left=S.top='0';S.transformOrigin='0 0';S.transform='translateX('+RW()+'px) rotate(90deg)'}else{S.position=S.left=S.top=S.transform=S.transformOrigin=''}};onresize=rs}
+ function fsLand(){try{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+  if(!(document.fullscreenElement||document.webkitFullscreenElement)&&rq){const pr=rq.call(el,{navigationUI:'hide'});pr&&pr.then?pr.then(lk,()=>{}):lk()}else lk()}catch(e){}}
+ function goLand(){au();TC.fs=1;fsLand();setTimeout(()=>{if(RH()>RW()&&canRot){TC.rot=1;rs()}},700)}
  /* tryb lekki: wydajność zawsze włączona, F nic nie zmienia */
  window.QLO=true;QMAN=1;rs();
  {const _sq=setQ;setQ=function(lo,a){if(!lo){skTxt=L('NA TELEFONIE TRYB WYDAJNOŚCI JEST ZAWSZE WŁĄCZONY','PERFORMANCE MODE IS ALWAYS ON ON MOBILE');skMsg=2;mblip(0);return}_sq(lo,a)}}
@@ -5498,23 +5507,24 @@ if(MOB){
   return B}
  const hit=(b,X,Y)=>{const w=(b.w||1)*b.r*(b.q||1),h=b.r*(b.sm?.78:1)*(b.q||1);return Math.abs(X-b.x)<w+6&&Math.abs(Y-b.y)<h+6};
  function bDown(b,id){au();TC.t.set(id,{b});b.dn=1;if(b.k)fk(b.k);else if(b.h)m.r=1;else if(b.f)b.f();if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
- function bUp(o){const b=o.b;if(b.k)fk(b.k,'',1);else if(b.h)m.r=0}
+ function bUp(o){const b=o.b;if(b.u)b.u();if(b.k)fk(b.k,'',1);else if(b.h)m.r=0}
  /* pierwszy dotyk: dźwięk, pełny ekran, próba blokady orientacji poziomej */
- function first(){au();if(TC.fs)return;TC.fs=1;try{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const pr=rq.call(el,{navigationUI:'hide'});const lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};pr&&pr.then?pr.then(lk,()=>{}):lk()}}catch(e){}}
+ function first(){au();if(TC.fs)return;TC.fs=1;fsLand()}/* wołane w touchend: tylko on daje przeglądarce zgodę na pełny ekran */
  const mev=(t,b)=>({button:b||0,clientX:t.clientX,clientY:t.clientY,movementX:0,movementY:0,preventDefault(){}});
- function tStart(e){if(e.target==KI)return;e.preventDefault();first();const W=innerWidth;
-  for(const t of e.changedTouches){const X=t.clientX,Y=t.clientY,b=TC.btn.find(q=>hit(q,X,Y));
+ function tStart(e){if(e.target==KI)return;e.preventDefault();au();const W=innerWidth;
+  for(const t0 of e.changedTouches){const t=tp(t0),X=t.clientX,Y=t.clientY,b=TC.btn.find(q=>hit(q,X,Y));
    if(b){bDown(b,t.identifier);continue}
+   if(RH()>RW()&&!TC.rot)continue;
    if(sc=='play'&&!pz&&!(MP.on&&MP.typ!=null)){if(X<W*.45){if(!TC.mv)TC.mv={id:t.identifier,bx:X,by:Y,x:X,y:Y}}else if(!TC.am)TC.am={id:t.identifier,bx:X,by:Y,x:X,y:Y};continue}
    if(sc=='play'&&MP.on&&MP.typ!=null)continue;
    TC.t.set(t.identifier,{menu:1,y0:Y,y:Y});onmousemove(mev(t));onmousedown(mev(t))}}
- function tMove(e){if(e.target==KI)return;e.preventDefault();for(const t of e.changedTouches){const id=t.identifier;
+ function tMove(e){if(e.target==KI)return;e.preventDefault();for(const t0 of e.changedTouches){const t=tp(t0),id=t.identifier;
   if(TC.mv&&TC.mv.id==id){TC.mv.x=t.clientX;TC.mv.y=t.clientY}else if(TC.am&&TC.am.id==id){TC.am.x=t.clientX;TC.am.y=t.clientY}
   else{const o=TC.t.get(id);if(o&&o.menu){onmousemove(mev(t));if(sc=='title'&&ms=='ach'){const st=Math.trunc((t.clientY-o.y)/(22*TC.s));if(st){achSel=M(0,N(ACH.length-1,achSel-st));o.y+=st*22*TC.s}}}}}}
- function tEnd(e){if(e.target==KI)return;e.preventDefault();for(const t of e.changedTouches){const id=t.identifier;
+ function tEnd(e){if(e.target==KI)return;e.preventDefault();let land=0;for(const t0 of e.changedTouches){const t=tp(t0),id=t.identifier;
   if(TC.mv&&TC.mv.id==id)TC.mv=null;else if(TC.am&&TC.am.id==id)TC.am=null;
-  else{const o=TC.t.get(id);if(o){if(o.b){o.b.dn=0;bUp(o)}else onmouseup(mev(t))}TC.t.delete(id)}}
-  if(kbF())kbOpen()}/* fokus w touchend: iOS otwiera klawiaturę tylko z gestu */
+  else{const o=TC.t.get(id);if(o){if(o.b){o.b.dn=0;if(o.b.id=='land')land=1;bUp(o)}else onmouseup(mev(t))}TC.t.delete(id)}}
+  if(!land)first();if(kbF())kbOpen()}/* fokus w touchend: iOS otwiera klawiaturę tylko z gestu */
  addEventListener('touchstart',tStart,{passive:false});addEventListener('touchmove',tMove,{passive:false});addEventListener('touchend',tEnd,{passive:false});addEventListener('touchcancel',tEnd,{passive:false});
  addEventListener('gesturestart',e=>e.preventDefault());
  /* zmiana ekranu (pauza, śmierć, menu) puszcza wszystko */
@@ -5525,9 +5535,14 @@ if(MOB){
   x.globalAlpha=o?.35:.15;x.fillStyle='#14062a';x.fill();let kx=bx,ky=by;if(o){const dx=(o.x-o.bx)*d,dy=(o.y-o.by)*d,l=Math.hypot(dx,dy),q=l>R2?R2/l:1;kx+=dx*q;ky+=dy*q}
   x.globalAlpha=o?.85:.3;x.fillStyle=ac;x.beginPath();x.arc(kx,ky,R2*.38,0,PI*2);x.fill();x.globalAlpha=1}
  function overlay(){const W=innerWidth,H=innerHeight,d=dpr;x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=true;
-  if(H>W){x.fillStyle='#07020c';x.fillRect(0,0,c.width,c.height);x.fillStyle='#ff2fd0';x.textAlign='center';x.textBaseline='middle';const fz=Math.round(N(W/14,26)*d);x.font='bold '+fz+'px monospace';
-   const cx=c.width/2,cy=c.height/2,a=Math.sin(T*2)*.4-.4;x.save();x.translate(cx,cy-fz*3);x.rotate(a);x.strokeStyle='#ff2fd0';x.lineWidth=3*d;x.strokeRect(-fz*.9,-fz*1.6,fz*1.8,fz*3.2);x.restore();
-   x.fillText(L('OBRÓĆ TELEFON','ROTATE PHONE'),cx,cy+fz);x.fillStyle='#c8b8ff';x.fillText(L('POZIOMO','TO LANDSCAPE'),cx,cy+fz*2.3);if(sc=='play'&&!pz&&!(typeof MP!='undefined'&&MP.on))pzToggle();return}
+  if(TC.rot&&RW()>RH()){TC.rot=0;rs();return}
+  if(RH()>RW()&&!TC.rot){x.fillStyle='#07020c';x.fillRect(0,0,c.width,c.height);const fz=Math.round(N(W/13,28)*d),cx=c.width/2,cy=c.height/2,bw=N(W*.8,320)/2,bh=fz*1.6/d;
+   TC.btn=[{id:'land',x:cx/d,y:cy/d,r:bh,w:bw/bh,u:goLand}];const b=TC.btn[0],dn=[...TC.t.values()].some(o=>o.b&&o.b.id=='land');
+   bev(cx,cy,bw*d,bh*d,bh*d*.45);x.globalAlpha=dn?.9:.35+.15*Math.sin(T*4);x.fillStyle='#ff2fd0';x.fill();x.globalAlpha=1;x.lineWidth=3*d;x.strokeStyle='#ff2fd0';x.stroke();
+   x.textAlign='center';x.textBaseline='middle';x.font='bold '+fz+'px monospace';x.fillStyle='#fff';x.fillText(L('▶ GRAJ','▶ PLAY'),cx,cy);
+   x.font='bold '+Math.round(fz*.5)+'px monospace';x.fillStyle='#c8b8ff';x.fillText(L('PEŁNY EKRAN, POZIOMO','FULLSCREEN, LANDSCAPE'),cx,cy+bh*d+fz*.9);
+   x.font='bold '+Math.round(fz*1.1)+'px monospace';x.fillStyle='#ff2fd0';x.fillText('2270:NSP',cx,cy-bh*d-fz*1.6);x.textAlign='start';x.textBaseline='alphabetic';
+   if(sc=='play'&&!pz&&!(typeof MP!='undefined'&&MP.on))pzToggle();return}
   const ctx=sc+'|'+pz+'|'+(MP.on?MP.ph+MP.typ:'');if(ctx!=lastCtx){lastCtx=ctx;for(const[,o]of TC.t)if(o.b){o.b.dn=0;bUp(o)}TC.t.clear();TC.mv=TC.am=null;if(TC.fire){TC.fire=0;m.l=0}}
   if(!kbF()&&document.activeElement==KI)KI.blur();
   TC.btn=lay();if(sc=='play'&&!pz&&!(MP.on&&MP.typ!=null)){stick(TC.mv,90*TC.s,H-95*TC.s,'#00e5ff');stick(TC.am,W*.62,H-95*TC.s,TC.fire?'#ff2040':'#ff2fd0')}
