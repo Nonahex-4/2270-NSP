@@ -14,7 +14,7 @@ const lo=document.createElement('canvas');lo.width=LW;lo.height=LH;const lc=lo.g
 const WLW=Math.ceil(LW*4/3),WLH=Math.ceil(LH*4/3),WOX=(LW-WLW*.75)/2,WOY=(LH-WLH*.75)/2,wb=document.createElement('canvas');wb.width=WLW;wb.height=WLH;const wg=wb.getContext('2d',{willReadFrequently:true});
 const fl=document.createElement('canvas');fl.width=LW;fl.height=LH;const f=fl.getContext('2d');/* warstwa krwi (trwała) */
 lc.imageSmoothingEnabled=wg.imageSmoothingEnabled=f.imageSmoothingEnabled=false;
-let S=1,ks=3,dpr=1,ints=0,ox=0,oy=0,T=0,sc='title',it=0,rooms=0,ps=0,wp=0,spw=0,fc=0,gc=0,al=0,tgl=0,shake=0,hc=0,en=[],bl=[],gr=[],obs=[],dr=[],hal=[],shd=[],p={},k={},m={x:480,y:300,sx:160,sy:100,l:0,r:0}/* x,y = świat; sx,sy = piksele HUD */,A,mg,bpm=110,nt=0,mdrag=0;
+let S=1,ks=3,dpr=1,ints=0,ox=0,oy=0,T=0,sc='title',it=0,rooms=0,ps=0,wp=0,spw=0,fc=0,gc=0,al=0,tgl=0,shake=0,hc=0,en=[],bl=[],gr=[],obs=[],dr=[],hal=[],shd=[],p={},k={},m={x:480,y:300,sx:160,sy:100,l:0,r:0}/* x,y = świat; sx,sy = piksele HUD */,A,mg,bpm=110,pul=110/* [MUZYKA] puls podłogi: przy szybkich tematach bossów = bpm/2, żeby posadzka nie migała nerwowo */,nt=0,mdrag=0;
 /* [BRONIE] NW = liczba broni; klawisze 1-0 = sloty broni (4-0 zarezerwowane na przyszłe) */
 const NW=5;/* 0 strzelba, 1 półautomat, 2 cyberszlug, 3 cyberpistolet, 4 snajperka */
 const WPN=['STRZELBA','PÓŁAUTOMAT','CYBERSZLUG','CYBERPISTOLET','SNAJPERKA'];let sAim=0;/* sAim: czas trzymania celownika snajperki */
@@ -26,6 +26,39 @@ let svol=1;try{const v=localStorage.getItem('fh_svol');if(v!=null)svol=Math.roun
 let RS={k:0,t:0,mp:0,sk:[0,0,0,0,0,0,0]};
 /* [WYNIK] SC: s = punkty, cb = combo, ct = czas do zerwania combo, mx = najdłuższe combo, nb = nowy rekord. SEC: statystyki bieżącego sektora (do oceny). RT = oceny sektorów do podsumowania, pop = napisy punktów, cps = zwłoki widoczne dla AI, BPT = rekord punktów na postać */
 let SC={s:0,cb:0,ct:0,mx:0,nb:0},SEC={n:0,k:0,t:0,h:0,mx:0,s0:0},RT=[],sumT=0,pop=[],cps=[],BPT=[0,0,0,0,0,0];
+/* ===== [STAN] deklaracje stanu gry i tablice danych zebrane w jednym miejscu =====
+   Te `let`/`const` stały wcześniej w swoich sekcjach, czyli PONIŻEJ funkcji, które z nich czytają:
+   post() czyta LF, mzCtl()/mzStep() czytają pz i ovd, setLv() czyta BIMPL, spr() czyta MSK/LEDC/PC/CHR,
+   face() czyta FACES i CHR, pl() czyta CC/CC2, room() czyta BOSS i spLock. Działało tylko dlatego, że
+   pierwsze wywołanie (reset()) jest na samym końcu pliku - każde przeniesienie wywołania wyżej dawało
+   ReferenceError (temporal dead zone). Po przeniesieniu kolejność definicji funkcji nie ma już znaczenia.
+   Pozostałe deklaracje zostawione w sekcjach, bo stoją przed swoim pierwszym użyciem. */
+/* [BŁYSKI] LF = mniej błysków, DOMYŚLNIE WŁĄCZONE (klawisz I = więcej błysków, zapis fh_lf2): miganie ograniczone do ok. 2,5 na sekundę zamiast nawet 20. FQ(f) przycina częstotliwość migania.
+   [PAUZA] pz = pauza (O). [RESTART] Enter w grze trzeba przytrzymać 1 s (eh = czas trzymania). */
+let LF=1,pz=0,eh=0,ehOn=0;const FQ=f=>LF?N(f,5):f;
+let wr=0;/* [GODMODE] tryb stałej psychozy 100% (klawisz P) */
+let skc=[0,0,0,0,0,0,0],skP=[],skW=[],fx=[],rico=0,ovd=0,hstop=0,skMsg=0,skTxt='';
+const VC=['#00e5ff','#ff2fd0','#39ff14','#ffe600','#a040ff'];
+let vap=[],vh=null,novaF=0,LEDC='#00e5ff',MSK=false,FLED=false;/* MSK: maska gracza włączona (psychoza) */
+const CH=[{n:'CISZA-9',on:1,L:['OPERATOR... SAM NIE PAMIĘTA CZEGO.','PRZETRWAŁ O DWA WIEKI ZA DŁUGO.','ODBIERA TO, CZEGO NIKT NIE MÓWI.']},
+ {n:'KABEL',on:1,L:['GOGLE WROSŁY W KORĘ MÓZGOWĄ.','ŚCIANY SZEPCZĄ KODY DO DRZWI.','ZAMKI PĘKAJĄ OD NADMIARU DANYCH.']},
+ {n:'ŻAŁOBA',on:1,L:['OPŁAKUJE LUDZI, KTÓRYCH JESZCZE','NIE ZABIŁA. KAŻDY TRUP WYOSTRZA','JEJ HALUCYNACJE.']},
+ {n:'ZASZYTY',on:1,L:['ZASZYLI MU USTA.','PRZESTAŁ MÓWIĆ.','TERAZ MÓWI W TWOJEJ GŁOWIE.']},{n:'LALKARZ',on:1,L:['ZSZYWA LUDZI Z TEGO, CO ZOSTAŁO.','NICI Z SUFITU PROWADZĄ JEGO RĘCE.','ALBO TO ON PROWADZI NICI.']},{n:'',on:0}],
+ SLOT=[5,1,2,0,4,3]/* slot na ekranie wyboru -> id postaci: 1 pusty, 2 KABEL, 3 ŻAŁOBA, 4 CISZA-9, 5 LALKARZ, 6 ZASZYTY */,CC=['#e040f0','#39ff14','#ff1f3d','#30f0c0','#ff3dd8'],CC2=['#9a3dff','#00e5ff','#a01428','#14a084','#a0187a'];
+let CHR=0,BEST=[0,0,0,0,0],ZH=[240,150];
+/* [KOLORY POSTACI] paleta postaci: pociski cyberpistoletu i cyberczary Z X V B N M (Wrzask Apokalipsy C bez zmian). a = główny, b = ciemny, c = jasny, d = średni, e = akcent.
+   Nowa postać = nowy wpis pod jej id (slot 5 czeka na kolejną postać; do tego czasu domyślnie fiolet). */
+const CPAL=[{a:'#e040f0',b:'#5a1070',c:'#ffd0ff',d:'#9a3dff',e:'#ff7bff'}/* 0 CISZA-9: fiolet */,{a:'#39ff14',b:'#0d4a16',c:'#d8ffc8',d:'#16a00a',e:'#00e5ff'}/* 1 KABEL: zieleń */,{a:'#ff1f3d',b:'#7a0610',c:'#ffd0d8',d:'#a01428',e:'#ff6a8a'}/* 2 ŻAŁOBA: czerwień */,{a:'#30f0c0',b:'#0a4a3c',c:'#d0fff0',d:'#14a084',e:'#f4f0e6'}/* 3 ZASZYTY: szpitalny seledyn */,{a:'#ff3dd8',b:'#5a0a44',c:'#ffd0f4',d:'#a0187a',e:'#ff7bff'}/* 4 LALKARZ: róż */],PC=()=>CPAL[CHR]||CPAL[0];
+const FACES=[null,faceK,faceZ,faceC,faceL];
+const BOSSN=['NIGDYWIESZCZKA','GIGANTEKSER','KODOŻERCA','ARACHNOKS','ABSOLUTTE','CYBERHASTUR','CTHULHU'],
+ /* BIMPL: 0 = slot zarezerwowany, AI jeszcze nie napisane (CYBERHASTUR) - zeby go wlaczyc: BIMPL[5]=1 + funkcje b6/dB6 */
+ BIMPL=[1,1,1,1,1,1],/* CTHULHU (6) celowo poza tą listą: nie ma areny, wchodzi tylko w 3. fazie CYBERHASTURA */
+ /* stale przypisanie bossa do areny (klucz = nazwa mapy z MAPS, czyli MAPD.n) */
+ BARENA={'ODLEWNIA':3,'HANGAR GŁÓWNY':5,'SALA ZARZĄDU':2,'KOMORA CHŁODZENIA':0,'SANKTUARIUM ZARZĄDU':4,'KRWAWY PIERŚCIEŃ':1},
+ BCOL=[{a:'#00e5ff',b:'#0f7a86',c:'#ff2fd0'},{a:'#ff8a1a',b:'#7a2a06',c:'#ffe066'},{a:'#39ff14',b:'#0d4a16',c:'#ff2fd0'},{a:'#ff2040',b:'#5a0010',c:'#ffe066'},{a:'#ffe066',b:'#7a5a10',c:'#ff2fd0'},{a:'#ffd23a',b:'#5a4410',c:'#e8ff8a'}/* 5 Król w Żółci */,{a:'#4ad8a0',b:'#0a3a2a',c:'#c8ff3a'}/* 6 Cthulhu */],
+ BST=[{hp:120,r:14,sp:270},{hp:190,r:30,sp:78},{hp:160,r:24,sp:150},{hp:170,r:22,sp:185},{hp:140,r:16,sp:165},{hp:250,r:26,sp:145},{hp:124,r:34,sp:95}];/* [HP] podwojone */
+let BOSS=null,bPr=[],bTel=[],bHaz=[],bMin=[],bLas=null,spLock=[0,0,0,0,0,0,0],ctrlFlip=0,abrT=0,slowT=0,dim=0;/* dim: 3. faza CYBERHASTURA - inny wymiar */
+/* ===== [STAN] koniec bloku ===== */
 /* skala: całkowita (ostre równe piksele) gdy prawie wypełnia okno, inaczej ułamkowa (nadal Nearest Neighbor). Klawisz U = wymuś skalę całkowitą */
 function rs(){dpr=devicePixelRatio||1;c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr);c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';const s=N(c.width/LW,c.height/LH),si=Math.floor(s);ks=si>=1&&(ints||(s-si)/s<.1)?si:s;S=ks/3;ox=Math.round((c.width-LW*ks)/2);oy=Math.round((c.height-LH*ks)/2)}onresize=rs;rs();
 function au(){if(!A){A=new AudioContext;mg=A.createGain();mg.gain.value=.3;SX=A.createGain();SX.gain.value=svol;SX.connect(mg);mzInit()/* [MUZYKA 2.0] tor muzyki + limiter miksu */}A.resume()}
@@ -42,7 +75,9 @@ const sfx={sg(){if(A){nz(A.currentTime,.3,.8);o(A.currentTime,120,.2,.5,'sawtoot
    Utwór: A (groove) / B (narastanie) / C, C2 (drop) / G (break-glitch), 52 takty w pętli.
    Psychoza: I1 = 31-66% (warstwa MSI), I2 = 67-100% (przester, otwarty filtr, szybciej), I3 = 101-200% (OVERDOSE: rozstrojenie, echo, acid, zacięcia).
    Zmienne bpm/nt/mg/A zostają globalne jak wcześniej; SFX gry nie przechodzą przez ten tor. */
-const MZ={ok:0,pos:0,hold:0,hp:-1,skAt:-1,evt:0,pch:0,pbr:0,psc:'',lf:0,lpos:-9,af:0},
+const MZ={ok:0,pos:0,hold:0,hp:-1,skAt:-1,evt:0,pch:0,pbr:0,psc:'',lf:0,lpos:-9,af:0,
+ /* [BOSS] set = aktywny zestaw (0 eksploracja, 1..6 boss), q = zakolejkowany, bp = pozycja sekwencera bossa, bmap = kolejność sekcji, bf2 = faza 2 */
+ set:0,q:null,bp:0,bmap:null,bf2:false},
  MZR=36.71/* D1 */,mzF=s=>MZR*2**(s/12),mzC=v=>v<0?0:v>1?1:v,mzP=s=>s.split(' ').map(v=>v=='.'?null:+v),
  /* sekcje: b = takty, rt = pryma taktu (półtony od D), bp = wzór basu, hat = tryb hi-hatu, ld = motyw, lf = takt startu motywu, lv = głośność motywu, dk = dno sidechaina */
  MZS=[{n:'A',b:8,rt:[0,0,0,0,-4,-4,-2,-2],bp:0,hat:1,pad:1,ld:0,lf:4,lv:.045,dk:.34},
@@ -83,6 +118,15 @@ function mzInit(){const Z=MZ,C=A,G=v=>{const n=C.createGain();n.gain.value=v;ret
  Z.ds.connect(Z.dl);Z.dl.connect(Z.dh);Z.dh.connect(Z.dpk);Z.dpk.connect(Z.fb);Z.fb.connect(Z.dl);Z.dpk.connect(Z.dw);Z.dw.connect(Z.lp);
  /* LFO rozstrojenia taśmy: podpinane do detune każdego głosu syntezatora (w centach) */
  Z.lfo=C.createOscillator();Z.lfo.frequency.value=.5;Z.lfoG=G(0);Z.lfo.connect(Z.lfoG);Z.lfo.start();
+ /* [BOSS] szyna gitarowa: przedwzmacniacz (gi) -> przester (gws) -> korekta poziomu (go) -> symulacja paki (ghp/gpk/glp) */
+ Z.gb=G(1);Z.gi=G(2);Z.gws=sh(4096,x=>Math.tanh(x*5)/Math.tanh(5));Z.gws.oversample='4x';Z.go=G(.9);
+ Z.ghp=bq('highpass',95,.7);Z.gpk=bq('peaking',780,1.1);Z.gpk.gain.value=5;Z.glp=bq('lowpass',5200,.7);
+ Z.gb.connect(Z.gi);Z.gi.connect(Z.gws);Z.gws.connect(Z.go);Z.go.connect(Z.ghp);Z.ghp.connect(Z.gpk);Z.gpk.connect(Z.glp);Z.glp.connect(Z.sum);
+ /* [BOSS] szyna orkiestrowa (chór, organy, smyczki, dzwony, blachy): dwie formanty + lowpass, bez przesteru i sidechaina */
+ Z.ob=G(1);Z.opk1=bq('peaking',760,1.4);Z.opk1.gain.value=7;Z.opk2=bq('peaking',1180,1.6);Z.opk2.gain.value=5;Z.olp=bq('lowpass',3600,.7);
+ Z.ob.connect(Z.opk1);Z.opk1.connect(Z.opk2);Z.opk2.connect(Z.olp);Z.olp.connect(Z.sum);
+ /* [BOSS] stale otwarty ogon pogłosu obok bramki rvG (bramka zostaje dla werbla w eksploracji) */
+ Z.rvW=G(0);Z.rv.connect(Z.rvW);Z.rvW.connect(Z.sum);
  Z.map=[];for(const si of MZO)for(let b=0;b<MZS[si].b;b++)Z.map.push([si,b]);
  Z.ok=1}
 /* głos oscylatora. o: sf = start częstotliwości (glide), st = czas glide, pd = cel częstotliwości na końcu, dt = detune, lfo:0 = bez LFO,
@@ -135,12 +179,20 @@ function mzEvents(){const Z=MZ,ch=wp==2&&p.ch>0,br=!!p.br;
  if((br&&!Z.pbr&&sc=='play')||(sc=='dead'&&Z.psc=='play'))mzTape();
  Z.pch=ch;Z.pbr=br;Z.psc=sc}
 /* parametry ciągłe: przester, filtr, echo, LFO taśmy, filtr przy zaciąganiu */
-function mzCtl(t,sp,I1,I2,I3){const Z=MZ,tc=.15,dead=sc=='dead'||pz,dI=.55+I1*.3+I2*1.7+I3*2.6+(ovd>0?.8:0);
+function mzCtl(t,sp,I1,I2,I3){const Z=MZ,tc=.15,dead=sc=='dead'||pz,dI=.55+I1*.3+I2*1.7+I3*2.6+(ovd>0?.8:0),
+ P=Z.set?BMZ[Z.set-1]:null,stn=!!(BOSS&&BOSS.stn>0);
  Z.di.gain.setTargetAtTime(dI,t,tc);Z.do.gain.setTargetAtTime(1/(.45+dI*.55),t,tc);
- Z.lp.frequency.setTargetAtTime(dead?600:1500+I1*2500+I2*9000+I3*5000,t,tc);Z.lp.Q.setTargetAtTime(.7+I3*5,t,tc);
+ /* w trybie bossa filtr basu i leadu startuje wyżej (4200 Hz), inaczej riff byłby zamulony przy niskiej psychozie */
+ Z.lp.frequency.setTargetAtTime(dead?600:(P?4200:1500)+I1*2500+I2*9000+I3*5000,t,tc);Z.lp.Q.setTargetAtTime(.7+I3*5,t,tc);
  Z.ds.gain.setTargetAtTime(.05+I2*.1+I3*.4,t,tc);Z.fb.gain.setTargetAtTime(.28+I3*.27,t,tc);Z.dl.delayTime.setTargetAtTime(sp*.75,t,.05);
  Z.lfo.frequency.setTargetAtTime(.5+I3*5.5,t,tc);Z.lfoG.gain.setTargetAtTime(I3*32+(ovd>0?6:0),t,tc);
- if(A.currentTime>Z.evt){const ch=wp==2&&p.ch>0?p.ch:0;Z.mf.frequency.setTargetAtTime(dead?700:ch>0?12000*(1-ch*.88)+300:20000,t,ch>0?.06:tc)}}
+ /* [BOSS] przester gitary rośnie z psychozą i w fazie 2, go kompensuje poziom; ogon pogłosu tylko w trybie bossa */
+ if(P){const dv=N(3.4,P.drv*(1+I2*.45)+(Z.bf2?.4:0));
+  Z.gi.gain.setTargetAtTime(dv,t,tc);Z.go.gain.setTargetAtTime(P.bg/(1+dv*.5),t,tc);
+  Z.glp.frequency.setTargetAtTime(dead?1400:P.lp,t,tc);Z.rvW.gain.setTargetAtTime(dead?0:P.rv,t,tc)}
+ else Z.rvW.gain.setTargetAtTime(0,t,tc);
+ /* ogłuszony boss = cały miks na moment przygaszony */
+ if(A.currentTime>Z.evt){const ch=wp==2&&p.ch>0?p.ch:0;Z.mf.frequency.setTargetAtTime(dead?700:stn?1200:ch>0?12000*(1-ch*.88)+300:20000,t,ch>0?.06:tc)}}
 /* jeden krok sekwencera (16-tka; podczas zacięcia 32-ka powtarzająca ten sam krok). Zwraca długość kroku. */
 function mzStep(t,sp,I1,I2,I3){const Z=MZ,hold=Z.hold>0;let pos=Z.pos,d=sp;
  if(hold){Z.hold--;pos=Z.hp;d=sp/2}else Z.pos++;
@@ -187,10 +239,176 @@ function mzStep(t,sp,I1,I2,I3){const Z=MZ,hold=Z.hold>0;let pos=Z.pos,d=sp;
  /* OVERDOSE (101%+): kwaśna linia, chaotyczne nuty, akcenty i poślizgi */
  if(I3>0&&!Gb&&!dead&&R()<.45+I3*.45)mzAcid(t,24+rt+MZSC[R()*7|0]+(R()<.3?12:0),d,.075+I3*.04,R()<.35,R()<.3,I3);
  return d}
-function mus(){const I1=mzC((ps-30)/36),I2=mzC((ps-66)/34),I3=mzC((ps-100)/100);
- bpm=134+I2*6+I3*6+(ovd>0?4:0);/* 134 BPM; cyberczary i OVERDOSE lekko przyspieszają (bpm napędza też puls podłogi) */
- if(!A||!MZ.ok)return;mzEvents();const now=A.currentTime;if(nt<now-.2)nt=now+.05;
- while(nt<now+.15){const sp=60/bpm/4;mzCtl(nt,sp,I1,I2,I3);nt+=mzStep(nt,sp,I1,I2,I3)}}
+/* ===== [MUZYKA BOSSÓW] osobny sekwencer dla aren (sektor 5) =====
+   Każdy boss ma własny gatunek, tempo, strój, metrum i zestaw sekcji. Riffy, motywy i wzory perkusji są
+   napisane od zera - z inspiracji bierzemy wyłącznie energię: gatunek, tempo, typ bębnów, rodzaj riffu
+   i instrumentarium. Nic nie jest cytatem.
+     0 NIGDYWIESZCZKA - symfoniczny black metal z horrorem: blast beat, tremolo, smyczki, pozytywka, kotły
+     1 GIGANTEKSER    - stary death metal: palm mute, double kick, sucho, bez ozdób, strój w A
+     2 KODOŻERCA      - cybergrind / drum'n'bass: połamany breakbeat, stuttery, gitara w tle
+     3 ARACHNOKS      - szybki walc (3/4) cyrkowo-metalowy, funkowy slap i blachy
+     4 ABSOLUTTE      - heroiczny chór i organy w 6/8 + industrialny double kick
+     5 CYBERHASTUR    - industrialny symfoniczny black metal, ciężki groove (slot czeka na BIMPL[5]=1)
+   Sekcja: b takty, rt prymy taktów (półtony od D), dr perkusja, gt gitara, rf wzór riffu, rb wzór basu,
+   pd harmonia, ld numer motywu z P.L, orn zdobienie, tim kotły na wejściu, gv głośność gitary.
+   Przełączanie zestawu: mus() czyta BOSS i kolejkuje zmianę (MZ.q), mzSwitch() wykonuje ją na ćwierćnucie.
+   Faza 2 bossa: inna kolejność sekcji (o2), tempo +4,5%, mocniejszy przester. */
+/* --- perkusja metalowa: sucha, bez bramkowanego pogłosu --- */
+function mzKickM(t,v){mzV(t,52,.2,v,'sine',MZ.kb,{sf:220,st:.03,lfo:0});mzV(t,170,.025,v*.6,'square',MZ.kb,{sf:3400,st:.009,lfo:0,f:5200});mzN(t,.018,v*.4,'highpass',5200,.7,MZ.kb)}
+function mzSnrM(t,v){mzN(t,.13,v,'bandpass',1900,.8,MZ.db);mzN(t,.05,v*.7,'highpass',4400,.6,MZ.db);mzV(t,215,.065,v*.5,'triangle',MZ.db,{sf:340,st:.018,lfo:0})}
+function mzRide(t,v,d){mzN(t,d||.26,v,'highpass',6400,.5,MZ.db)}/* d: krótszy ogon, gdy ride idzie 16-tkami */
+function mzChina(t,v){mzN(t,.95,v,'highpass',3600,.3,MZ.db);mzN(t,.1,v*.7,'bandpass',2400,.5,MZ.db)}
+function mzCrsh(t,v){mzN(t,1.25,v,'highpass',4200,.35,MZ.db);mzN(t,.09,v*.9,'bandpass',3000,.5,MZ.db)}
+/* demoniczny podkład: dwie rozstrojone piły plus tryton, bardzo nisko, przez szynę gitarową */
+function mzGrowl(t,s,d,v){for(const dt of[-16,16])mzV(t,mzF(s),d,v,'sawtooth',MZ.gb,{a:d*.08,e:'g',r:d*.2,f:300,f2:130,fd:d*.7,q:4,dt});
+ mzV(t,mzF(s+6),d,v*.5,'sawtooth',MZ.gb,{a:d*.14,e:'g',r:d*.2,f:420,q:3,dt:-22})}
+/* sub-bas: czysta sinusoida oktawę pod basem, przez miękki clip stopy (bez lowpassu szyny syntezatorów) */
+function mzSub(t,s,d,v){mzV(t,mzF(s),d,v,'sine',MZ.kb,{e:'g',r:.02,a:.004,lfo:0});mzV(t,mzF(s),d,v*.28,'triangle',MZ.kb,{e:'g',r:.02,lfo:0,f:170})}
+function mzTom(t,v,f){mzV(t,f,.17,v,'sine',MZ.db,{sf:f*2.1,st:.035,lfo:0});mzN(t,.05,v*.25,'bandpass',700,1,MZ.db)}
+function mzTimp(t,v,s){const f=mzF(s);mzV(t,f,.95,v,'sine',MZ.db,{sf:f*1.6,st:.05,lfo:0,pd:f*.8});mzN(t,.14,v*.2,'lowpass',340,.8,MZ.db)}
+/* --- gitara: akord potęgowy (pryma, kwinta, oktawa w dół) i pojedyncza nuta do tremolo; mu=1 -> palm mute --- */
+function mzGtr(t,s,d,v,mu){const f=mzF(s),o={e:'g',r:.015,a:.001,lfo:0,f:mu?2300:4800,f2:mu?950:3200,fd:mu?.05:d*.6,q:.9};
+ mzV(t,f,d,v,'sawtooth',MZ.gb,{...o,dt:-8});mzV(t,f,d,v,'sawtooth',MZ.gb,{...o,dt:8});
+ mzV(t,mzF(s+7),d,v*.78,'sawtooth',MZ.gb,{...o,dt:5});
+ mzV(t,f/2,d,v*.45,'square',MZ.gb,{e:'g',r:.015,lfo:0,f:mu?700:900,q:1})}
+function mzGtrN(t,s,d,v){const o={e:'g',r:.012,a:.0008,lfo:0,f:2600,f2:1100,fd:.05,q:.9},f=mzF(s);
+ mzV(t,f,d,v,'sawtooth',MZ.gb,{...o,dt:-9});mzV(t,f,d,v,'sawtooth',MZ.gb,{...o,dt:9})}
+/* --- orkiestra: chór (wolny atak, formanty z szyny), organy (addytywne), smyczki tremolo, blachy, dzwon, pozytywka --- */
+function mzCho(t,s,d,v){for(const[k,dt]of[[0,-6],[7,5],[12,0],[19,-3]])mzV(t,mzF(s+k),d,v,'sawtooth',MZ.ob,{a:d*.22,e:'g',r:d*.28,f:1200,q:1.5,dt,lfo:0,snd:MZ.rvIn})}
+function mzOrg(t,s,d,v){for(const[h,g2]of[[0,1],[12,.6],[19,.34],[24,.28],[31,.14]])mzV(t,mzF(s+h),d,v*g2,'sine',MZ.ob,{a:.02,e:'g',r:.06,lfo:0,snd:MZ.rvIn})}
+function mzStr(t,s,d,v){for(const dt of[-11,0,11])mzV(t,mzF(s),d,v,'sawtooth',MZ.ob,{a:.025,e:'g',r:d*.3,f:2600,q:1,dt,snd:MZ.rvIn})}
+function mzBrs(t,s,d,v){for(const k of[0,7,12])mzV(t,mzF(s+k),d,v,'sawtooth',MZ.ob,{a:.008,e:'g',r:.03,f:900,f2:2800,fd:.06,q:2,lfo:0})}
+function mzBell(t,s,v){for(const[h,g2]of[[0,1],[12,.5],[19,.3],[28,.18]])mzV(t,mzF(s+h),1.5,v*g2,'sine',MZ.ob,{a:.004,lfo:0,snd:MZ.rvIn})}
+function mzBox(t,s,d,v){mzV(t,mzF(s),d,v,'triangle',MZ.ob,{e:'g',r:.012,lfo:0,snd:MZ.rvIn});mzV(t,mzF(s+12),d*.5,v*.35,MZ.pw12,MZ.ob,{e:'g',r:.008,lfo:0})}
+/* --- bas funkowy (slap): filtr otwiera się i zamyka, plus klik ataku --- */
+function mzSlap(t,s,d,v){const f=mzF(s);mzV(t,f,d,v,'sawtooth',MZ.sb,{f:400,f2:2600,fd:.035,q:7,e:'g',r:.02});mzV(t,f*2,.035,v*.45,'square',MZ.sb,{f:3200,e:'g',r:.008,lfo:0})}
+const BMZ=[
+/* 0 NIGDYWIESZCZKA: symfoniczny black metal z horrorem - blast beat, tremolo, smyczki, pozytywka, kotły */
+{bpm:178,bl:16,key:0,drv:2.2,bg:1.8,lp:5400,rv:0.5,
+ L:['0 . . 3 . . 7 . 8 . . 7 . 3 . 2 0 . . -1 . . 3 . 6 . 7 . . 8 . .',
+    '12 . 11 . 8 . 7 . 8 . 11 . 12 . 15 . 14 . 11 . 8 . 7 . 3 . 2 . 3 . 7 .'],
+ s:[{b:4,rt:[0,0,-4,-2],dr:'blast',gt:'trem',pd:'str',orn:'box'},
+    {b:4,rt:[0,1,-4,-5],dr:'blast',gt:'trem',pd:'str',ld:0},
+    {b:2,rt:[0,-5],dr:'half',gt:'open',pd:'cho',orn:'bell',tim:1},
+    {b:4,rt:[-2,-2,1,0],dr:'d',gt:'gal',rf:'0 . 0 0 . 0 0 . 0 . 0 0 3 . 1 0',pd:'str',ld:1,orn:'box'}],
+ o:[0,1,0,1,2,3,1,2],o2:[1,1,3,1,2,3,1,3]},
+/* 1 GIGANTEKSER: stary death metal - palm mute, double kick, sucha produkcja, zero ozdób, strój w A */
+{bpm:152,bl:16,key:-5,drv:2.6,bg:2.0,lp:4600,rv:0.12,
+ L:['0 . 3 . 5 . 6 . 7 . 6 . 5 . 3 . 0 . -2 . 0 . 3 . 5 . 3 . 0 . . .',
+    '7 . 6 . 5 . 3 . 0 . . . 3 . 5 . 6 . 7 . 8 . 7 . 6 . 5 . 3 . 0 .'],
+ s:[{b:4,rt:[0,0,0,-1],dr:'dm',gt:'chug',rf:'0 0 . 0 . 0 0 . 0 0 . 0 . 0 0 .',gv:.06},
+    {b:4,rt:[0,-1,-3,0],dr:'d',gt:'gal',rf:'0 . 0 0 0 . 0 0 0 . 0 0 -1 . -3 0',ld:0},
+    {b:2,rt:[0,3],dr:'half',gt:'open'},
+    {b:4,rt:[-4,-4,-5,0],dr:'dm',gt:'chug',rf:'0 . 0 0 . 0 0 0 . 0 . 0 3 1 0 .',ld:1}],
+ o:[0,0,1,2,0,3,1,2],o2:[0,3,1,3,0,2,3,1]},
+/* 2 KODOŻERCA: cybergrind / drum'n'bass - połamany breakbeat, stuttery, gitara jako warstwa, syntetyczny lead */
+{bpm:174,bl:16,key:0,drv:1.9,bg:1.8,lp:6000,rv:0.18,
+ L:['0 . 0 . 3 . . 0 . 5 . 3 . 0 . . 7 . 5 . 3 . . 0 . 3 . . 5 . 3 .',
+    '12 . 10 . 7 . . 5 . 3 . 5 . 7 . . 12 . 15 . 14 . 12 . 10 . 7 . 5 . . .'],
+ s:[{b:4,rt:[0,0,-2,-5],dr:'brk',rb:'0 . . 0 . . 0 . 0 . . 0 . 0 . .',sub:1,ld:0,ldo:12,orn:'glit'},
+    {b:4,rt:[0,0,-2,3],dr:'brk',gt:'chug',rf:'0 . 0 . . 0 0 . 0 . . 0 0 . 3 .',sub:1,ld:0,ldo:12,ld2:12,orn:'glit'},
+    {b:2,rt:[0,-5],dr:'half',gt:'open',sub:1,orn:'glit',cy:'3 . . . . . 2 . . . . . . . . .'},
+    {b:4,rt:[-5,-5,3,0],dr:'brk',gt:'gal',rf:'0 0 . 0 . 0 . 0 0 . 0 . 0 3 5 .',sub:1,ld:1,ldo:12}],
+ o:[0,1,0,1,2,3,1,2],o2:[1,3,1,3,2,1,3,1]},
+/* 3 ARACHNOKS: szybki walc (3/4) cyrkowo-metalowy - funkowy slap, blachy, skaczący motyw */
+{bpm:170,bl:12,key:0,drv:2.1,bg:1.8,lp:5600,rv:0.2,
+ L:['0 . 3 . 7 . 12 . 10 . 7 . 8 . 7 . 3 . 0 . 3 . 2 .',
+    '12 . 15 . 14 . 12 . 10 . 8 . 7 . 10 . 7 . 3 . 0 . . .'],
+ s:[{b:4,rt:[0,0,-4,-2],dr:'w3',rb:'0 . 0 . 3 . 0 . . 7 . 5',bs:'slap',ld:0,ld2:6,pd:'growl',orn:'brass',cy:'3 . . . 1 . 1 . 2 . 1 .'},
+    {b:4,rt:[-5,-5,-2,1],dr:'w3',gt:'stab',rb:'0 . 0 . 3 . 0 . . 7 . 5',bs:'slap',ld:1,ld2:6,pd:'growl',orn:'brass',cy:'3 . . 1 . 1 . 2 . 1 . 1'},
+    {b:2,rt:[0,3],dr:'half',gt:'open',pd:'growl',orn:'bell',cy:'3 . . . . . 2 . . . . .'}],
+ o:[0,0,1,0,1,2,0,1],o2:[0,1,1,0,1,2,1,1]},
+/* 4 ABSOLUTTE: heroiczny chór i organy w 6/8 + industrialny double kick, kotły i dzwon */
+{bpm:148,bl:12,key:0,drv:2.1,bg:1.8,lp:5000,rv:0.55,
+ L:['0 . . 7 . . 8 . . 7 . . 11 . . 12 . . 11 . 8 . 7 .',
+    '12 . . 11 . . 8 . . 7 . 8 . 11 . . 12 . 15 . 14 . 12 .'],
+ s:[{b:4,rt:[0,0,-4,-5],dr:'m6',gt:'chug',rf:'0 . 0 0 . 0 0 . 0 0 . 3',gv:.065,pd:'cho',tim:1,orn:'brass',cy:'3 . . 1 . . 1 . . 1 . 2'},
+    {b:4,rt:[0,-4,-2,1],dr:'d6',gt:'chug',rf:'0 . 0 . 0 . 0 . 0 . 3 1',pd:'org',ld:0},
+    {b:2,rt:[0,-5],dr:'half',gt:'open',pd:'cho',orn:'bell',tim:1,cy:'3 . . . . . 2 . . . . .'},
+    {b:4,rt:[-5,-5,1,0],dr:'d6',gt:'gal',rf:'0 . 0 . 0 . 0 . 0 . 3 1',pd:'org',ld:1,orn:'brass'}],
+ o:[0,0,1,1,2,3,1,2],o2:[1,3,1,3,2,1,3,1]},
+/* 5 CYBERHASTUR: industrialny symfoniczny black metal - ciężki groove, organy, zimne smyczki (czeka na BIMPL[5]=1) */
+{bpm:138,bl:16,key:0,drv:2.4,bg:1.9,lp:4800,rv:0.4,
+ L:['0 . 1 . 4 . 5 . 7 . 5 . 4 . 1 . 0 . . 7 . 8 . 7 . 5 . 4 . 1 . .',
+    '12 . . 11 . 8 . 7 . 8 . 11 . 12 . 13 . 12 . 8 . 7 . 5 . 4 . 1 . 0 . .'],
+ s:[{b:4,rt:[0,0,1,-4],dr:'march',gt:'chug',rf:'0 . . 0 . 0 . . 0 . . 0 . 0 1 .',pd:'org'},
+    {b:4,rt:[0,1,5,4],dr:'dm',gt:'gal',rf:'0 . 0 0 . 0 0 . 0 . 0 0 1 . 4 0',pd:'str',ld:0},
+    {b:2,rt:[0,-5],dr:'half',gt:'open',pd:'cho',orn:'bell',tim:1},
+    {b:4,rt:[-4,-4,1,0],dr:'march',gt:'chug',rf:'0 . . 0 . 0 . . 0 . . 0 . 0 1 .',pd:'org',ld:1,orn:'brass'}],
+ o:[0,1,0,1,2,3,1,2],o2:[1,3,1,3,2,1,3,1]}];
+/* kolejność sekcji rozpisana na takty (osobna dla fazy 1 i 2) */
+function mzBMap(P,f2){const m=[],o=f2&&P.o2?P.o2:P.o;for(const si of o)for(let b=0;b<P.s[si].b;b++)m.push([si,b]);return m}
+/* wejście / wyjście z tematu bossa: zawsze na ćwierćnucie, z uderzeniem blachy (wejście) lub zamiatającym filtrem (wyjście) */
+function mzSwitch(t){const Z=MZ,to=Z.q;Z.q=null;if(to===Z.set)return;Z.set=to;Z.bp=0;Z.hold=0;
+ if(to){const P=BMZ[to-1];Z.bf2=!!(BOSS&&BOSS.f2);Z.bmap=mzBMap(P,Z.bf2);mzChina(t,.3);mzTimp(t,.55,12+P.key);mzKickM(t,1)}
+ else if(sc!='dead'){mzCrash(t);const f=Z.mf.frequency;f.cancelScheduledValues(t);f.setTargetAtTime(1000,t,.04);f.setTargetAtTime(20000,t+.45,.2);Z.evt=t+.7}}
+const mzPC=(S,k)=>S['_'+k]||(S['_'+k]=mzP(S[k]));/* wzory parsowane raz i trzymane na sekcji */
+/* jeden krok sekwencera bossa (16-tka); zwraca długość kroku */
+function mzBoss(t,sp,I1,I2,I3,f2){const Z=MZ,P=BMZ[Z.set-1],bl=P.bl;
+ if(Z.bf2!==f2&&Z.bp%bl==0){Z.bf2=f2;Z.bmap=mzBMap(P,f2);Z.bp=0;mzChina(t,.3)}
+ const pos=Z.bp++,M2=Z.bmap,[si,br]=M2[((pos/bl)|0)%M2.length],S=P.s[si],q=pos%bl,
+  rt=S.rt[br%S.rt.length]+P.key,g0=12+rt,first=q==0,half=bl>>1,dead=sc=='dead',dr=S.dr,
+  gv=(S.gv||.055)*(1+I2*.12),acc=q%4==0,bcf=260+I2*1100+I3*1200;
+ if(first&&br==0)mzChina(t,.17);
+ if(first&&S.tim)mzTimp(t,.45,12+rt);
+ /* ścieżka talerzy: 3 = crash, 2 = china, 1 = akcent ride; cyo:1 = tylko w nieparzystych taktach (druga połowa motywu) */
+ if(S.cy&&!dead&&(!S.cyo||(br&1))){const k2=mzPC(S,'cy')[q%bl];if(k2==3)mzCrsh(t,.22);else if(k2==2)mzChina(t,.24);else if(k2==1)mzRide(t,.075,.3)}
+ /* PERKUSJA (sidechain tylko na mocnych uderzeniach, żeby nie pompowało w rytm 16-tek) */
+ if(!dead){
+  if(dr=='blast'){if(q%2==0){mzKickM(t,.92);if(acc)mzDuck(t,.62,sp)}else mzSnrM(t,.46);mzRide(t,acc?.08:.045,acc?.22:.1)}
+  else if(dr=='d'){if(q==0||q==3||q==8||q==11){mzKickM(t,.95);if(q==0||q==8)mzDuck(t,.6,sp)}if(q==4||q==12)mzSnrM(t,.6);mzHat(t,q%4==2?.065:.03,q%4==2)}
+  else if(dr=='dm'){const bst=br%2==1;if(bst?q%2==0:(q==0||q==6||q==8||q==14)){mzKickM(t,.9);if(q==0||q==8)mzDuck(t,.6,sp)}
+   if(q==4||q==12)mzSnrM(t,.6);if(acc)mzRide(t,.065);if(bst&&q==15)mzTom(t,.4,170)}
+  else if(dr=='brk'){if(q==0||q==10){mzKickM(t,.95);mzDuck(t,.58,sp)}
+   if(q==4||q==12)mzSnrM(t,.6);else if(q==7||q==14)mzSnrM(t,.3);
+   if(q%2==1)mzHat(t,.028,0);if(q==15)mzSnrM(t+sp/2,.2);if(acc)mzRide(t,.035)}
+  else if(dr=='half'){if(q==0||q==half){mzKickM(t,1);mzDuck(t,.5,sp)}if(q==half)mzSnrM(t,.7);if(first)mzChina(t,.22)}
+  else if(dr=='march'){if(q==0||q==half){mzKickM(t,.98);mzDuck(t,.58,sp)}if(q==4||q==12)mzSnrM(t,.6);mzHat(t,q%2?.022:.05,0)}
+  else if(dr=='w3'){if(q==0){mzKickM(t,.98);mzDuck(t,.58,sp)}if(q==4||q==8)mzSnrM(t,q==4?.55:.4);mzHat(t,q%2?.025:.055,0)}
+  else if(dr=='m6'){if(q==0||q==3||q==6||q==9){mzKickM(t,.95);if(q==0||q==6)mzDuck(t,.6,sp)}if(q==6)mzSnrM(t,.62);if(q%3==0)mzRide(t,.055);if(q==11)mzTom(t,.4,190)}
+  else if(dr=='d6'){if(q%2==0){mzKickM(t,.88);if(q==0||q==6)mzDuck(t,.6,sp)}if(q==3||q==9)mzSnrM(t,.58);mzHat(t,.026,0)}}
+ /* GITARA + BAS */
+ const gt=S.gt;
+ if(!dead){
+  if(gt=='trem'){mzGtrN(t,g0+12,sp*.9,gv*.9);if(q%2==0)mzBass(t,g0,sp*1.9,.15,bcf,I2)/* bas trzyma przez dwie 16-tki */}
+  else if(gt=='chug'||gt=='gal'){const RF=mzPC(S,'rf'),n=RF[q%RF.length];
+   if(n!=null){mzGtr(t,g0+n,sp*(gt=='gal'?.5:.8),gv*(acc?1.15:.92),1);mzBass(t,g0+n,sp*.9,acc?.17:.13,bcf*(acc?1.25:1),I2);if(S.sub)mzSub(t,g0+n-12,sp*1.3,.22)}}
+  else if(gt=='open'){if(q==0||q==half){mzGtr(t,g0,sp*half*.95,gv*1.05,0);mzBass(t,g0,sp*half*.9,.16,bcf,I2)}}
+  else if(gt=='stab'){if(q==0||q==half)mzGtr(t,g0,sp*.55,gv,1)}
+  if(S.rb){const RB=mzPC(S,'rb'),n=RB[q%RB.length];
+   if(n!=null){S.bs=='slap'?mzSlap(t,g0+n,sp*.8,.16):mzBass(t,g0+n,sp*.92,.17,bcf*1.1,I2);if(S.sub)mzSub(t,g0+n-12,sp*1.6,.24)}}}
+ /* HARMONIA */
+ const pd=S.pd;
+ if(!dead){if(pd=='str'&&q%4==0)mzStr(t,24+rt,sp*4.3,.028);
+  else if(pd=='cho'&&first)mzCho(t,24+rt,sp*bl*.98,.026);
+  else if(pd=='org'&&first)mzOrg(t,12+rt,sp*bl*.98,.028);
+  else if(pd=='growl'&&first)mzGrowl(t,12+rt,sp*bl*.98,.05)}
+ /* MOTYW PRZEWODNI (od 67% psychozy dublowany oktawę wyżej) */
+ if(S.ld!=null&&!dead){const LP=S._l||(S._l=mzP(P.L[S.ld])),i=(br&1)*bl+q,n=LP[i%LP.length],o2=S.ldo||0;
+  if(n!=null){let k=1;while(k<4&&LP[(i+k)%LP.length]==null)k++;const cf=1700+I2*2400+I3*1600,b0=36+o2+rt+n;
+   mzLead(t,b0,k*sp*.95,.05,cf,pos);
+   if(S.ld2!=null)mzLead(t,b0+S.ld2,k*sp*.9,.028,cf*1.1,pos);/* stała harmonia, np. tryton = demonicznie */
+   if(I2>.35)mzLead(t,b0+12,k*sp*.9,.025*I2,cf*1.2,pos);
+   Z.lf=mzF(b0);Z.lpos=pos+k}}
+ /* ZDOBIENIA */
+ const orn=S.orn;
+ if(!dead){if(orn=='box'&&q%2==0&&hs(pos,41)<.45)mzBox(t,48+rt+[0,3,7,12,15][(pos>>1)%5],sp*1.3,.018);
+  else if(orn=='brass'&&(q==0||q==half+1))mzBrs(t,24+rt,sp*1.1,.04);
+  else if(orn=='bell'&&first)mzBell(t,36+rt,.045);
+  else if(orn=='glit'){if(hs(pos,42)<.22)mzChirp(t,mzF(72+rt+(hs(pos,43)*12|0)),sp,.03);/* rejestr wyżej: efekt "wow" */
+   if(first&&br%2==1)mzChop(t,sp/2,6)}
+  if(f2&&q==half-1&&hs(pos,44)<.3)mzSnrM(t+sp/2,.3)}
+ return sp}
+function mus(){const I1=mzC((ps-30)/36),I2=mzC((ps-66)/34),I3=mzC((ps-100)/100),Z=MZ;
+ /* [BOSS] zestaw wynika wyłącznie z odczytu stanu gry (bez ingerencji w kod gry); zmiana wchodzi na ćwierćnucie */
+ const want=(sc=='play'&&BOSS&&!BOSS.dead)?N(BMZ.length,BOSS.ty+1):0;/* CTHULHU dzieli temat z CYBERHASTUREM */if(want!==Z.set&&Z.q!==want)Z.q=want;
+ const P=Z.set?BMZ[Z.set-1]:null,f2=!!(BOSS&&BOSS.f2);
+ bpm=P?Math.round(P.bpm*(f2?1.045:1)+I3*4):134+I2*6+I3*6+(ovd>0?4:0);/* eksploracja 134 BPM; temat bossa ma własne tempo, faza 2 +4,5% */
+ pul=P?bpm/2:bpm;/* [BŁYSKI] puls podłogi: w temacie bossa na półnuty (0,6-0,75 Hz zamiast 2,3-3,1), żeby posadzka nie migała nerwowo */
+ if(!A||!Z.ok)return;mzEvents();const now=A.currentTime;if(nt<now-.2)nt=now+.05;
+ while(nt<now+.15){const sp=60/bpm/4;
+  if(Z.q!==null&&Z.q!==Z.set&&((Z.set?Z.bp:Z.pos)%4==0))mzSwitch(nt);
+  mzCtl(nt,sp,I1,I2,I3);nt+=Z.set?mzBoss(nt,sp,I1,I2,I3,f2):mzStep(nt,sp,I1,I2,I3)}}
 let vg=[],vga=0,tr=[],gn=3,gt=0,irep=0;/* irep: 1 = kolejne intro (po przejściu poziomów): bez tytułu, bohater dashuje do drzwi */
 function vgore(n){vga=1;for(let i=0;i<n;i++){const a=R()*7,d=20+R()*70;vg.push({x:W/2+Math.cos(a)*(W/2-d*1.2),y:H/2+Math.sin(a)*(H/2-d*.8),r:10+R()*26,l:0,m:30+R()*160,v:8+R()*25,b:Array.from({length:6},()=>[R()*7,R()*1.8,2+R()*6])})}if(vg.length>60)vg.splice(0,vg.length-60)}
 /* ===== [PIXEL 2] PRIMITYWY - wszystko jako fillRect 1:1 w buforze, zero antyaliasingu ===== */
@@ -232,7 +450,7 @@ function tx(s,X,Y,co,sz=8,al=0,sd='#000',so=1){s=String(s).toUpperCase();if(LANG
    Nowy napis: dopisz parę [PL, EN] do ENP (EN tylko znaki z fontu: A-Z 0-9 . , : ! ? - + = / [ ] ( ) · ' %).
    Wybór: menu główne, pozycja JĘZYK / LANGUAGE (zapis fh_lang); bez zapisu: język przeglądarki (pl -> polski, reszta -> angielski). */
 let LANG='pl';try{const v=localStorage.getItem('fh_lang');LANG=(v=='en'||v=='pl')?v:(/^pl/i.test(navigator.language||'pl')?'pl':'en')}catch(err){}
-const ENP=[["NIGDYWIESZCZKA","NEVERSPELL"],["GIGANTEKSER","GYGANTEXER"],["KODOŻERCA","CODE-EATER"],["ARACHNOKS","ARACHNOX"],["DOWOLNY KLAWISZ LUB KLIK","PRESS ANY KEY OR CLICK"],["DOWOLNY PRZYCISK","PRESS ANY BUTTON"],["BONUS ZA OCENY","GRADE BONUS"],["RAZEM","TOTAL"],["OCENA","GRADE"],["CZAS","TIME"],["PUNKTY","POINTS"],["NONAHEX-4 PREZENTUJE","NONAHEX-4 PRESENTS"],["ZACZNIJ GRĘ","START GAME"],["STEROWANIE PAD","CONTROLS (PAD)"],["STEROWANIE","CONTROLS"],["CYBERCZARY","CYBERSPELLS"],["CYBERCZAR","CYBERSPELL"],["O GRZE","ABOUT"],["ODBIERZ","ANSWER"],["RYTUAŁ","RITUAL"],["GŁOSY","VOICES"],["KTO PISAŁ","WHO WROTE THIS"],["W/S LUB MYSZ · ENTER","W/S OR MOUSE · ENTER"],["D-PAD · A WYBÓR","D-PAD · A SELECT"],["A/D · ENTER WYCISZ","A/D · ENTER MUTE"],["D-PAD L/P · A WYCISZ","D-PAD L/R · A MUTE"],["L PEŁNY EKRAN","L FULLSCREEN"],["PEŁNY EKRAN","FULLSCREEN"],["MUZYKA","MUSIC"],["REKORD:","RECORD:"],["I = WIĘCEJ BŁYSKÓW!","I = MORE FLASHES!"],["BŁYSKI: 3/S NA 20/S!","FLASHES: 3/S TO 20/S!"],["WIĘCEJ BŁYSKÓW: WŁ.!","MORE FLASHES: ON!"],["I = MNIEJ BŁYSKÓW!","I = FEWER FLASHES!"],["WIĘCEJ BŁYSKÓW (DO 20 NA S)","MORE FLASHES (UP TO 20/S)"],["WIĘCEJ BŁYSKÓW:","MORE FLASHES:"],["BŁYSKI:","FLASHES:"],["MNIEJ","FEWER"],["WIĘCEJ","MORE"],["WŁĄCZONE","ON"],["WYŁĄCZONE","OFF"],["TWOJA KREW MA INNY NUMER SERYJNY NIŻ WCZORAJ","YOUR BLOOD HAS A DIFFERENT SERIAL NUMBER THAN YESTERDAY"],["NIE JESTEŚ W TYM POKOJU. ANI CIELE.","YOU ARE NOT IN THIS ROOM. NOR IN THIS BODY."],["RZECZYWISTOŚĆ NIE ZNIKA, GDY ZAMYKASZ OCZY","REALITY DOES NOT VANISH WHEN YOU CLOSE YOUR EYES"],["W 2270 NIKT JUŻ NIE ŚNI. TO TYLKO BŁĘDY PAMIĘCI.","IN 2270 NOBODY DREAMS ANYMORE. IT IS JUST MEMORY ERRORS."],["ZACIĄGNIJ SIĘ. KOLORY MÓWIĄ PRAWDĘ.","TAKE A DRAG. THE COLORS TELL THE TRUTH."],["KABEL WCHODZI CI POD SKÓRĘ","THE CABLE GOES UNDER YOUR SKIN"],["TEN GŁOS W GŁOWIE MA TWOJĄ TWARZ","THE VOICE IN YOUR HEAD HAS YOUR FACE"],["WSZYSCY TU MAJĄ TE SAME OCZY SAME OCZY SAME OCZY SAME OCZY","EVERYONE HERE HAS THE SAME EYES SAME EYES SAME EYES SAME EYES"],["NIE PRZYPOMINASZ SOBIE WEJŚCIA DO BUDYNKU","YOU DO NOT REMEMBER ENTERING THE BUILDING"],["CZAS TU NIE PŁYNIE. NO I RYBKA.","TIME DOES NOT FLOW HERE. AND THAT IS THAT."],["DYM Z CYBERSZLUGA UKŁADA SIĘ W ICH IMIONA","THE CYBERCIG SMOKE SPELLS OUT THEIR NAMES"],["KTOŚ PATRZY PRZEZ TWOJE ŹRENICE OD ŚRODKA","SOMEONE LOOKS THROUGH YOUR PUPILS FROM INSIDE"],["LUSTRA W TYM SEKTORZE OPÓŹNIAJĄ OBRAZ O SEKUNDĘ","THE MIRRORS IN THIS SECTOR DELAY THE IMAGE BY A SECOND"],["NIE MASZ PULSU. SŁYSZYSZ TYLKO BAS Z PIĘTRA NIŻEJ.","YOU HAVE NO PULSE. YOU ONLY HEAR BASS FROM THE FLOOR BELOW."],["ONI WIEDZĄ, ŻE TO TYLKO EKRAN. TY JESZCZE NIE.","THEY KNOW IT IS JUST A SCREEN. YOU DO NOT, YET."],["KAŻDA KULA MA WYPISANY TWÓJ ADRES","EVERY BULLET HAS YOUR ADDRESS WRITTEN ON IT"],["NIE LICZ ZABITYCH. ICH JEST ZAWSZE TYLE SAMO.","DO NOT COUNT THE DEAD. THERE ARE ALWAYS THE SAME NUMBER."],["ZAPACH OZONU OZNACZA, ŻE KTOŚ TU WCZEŚNIEJ BYŁ TOBĄ","THE SMELL OF OZONE MEANS SOMEONE WAS YOU HERE BEFORE"],["MASKA PROJEKTUJE TWARZ, A NIE ODWROTNIE","THE MASK PROJECTS THE FACE, NOT THE OTHER WAY AROUND"],["PODŁOGA PAMIĘTA KSZTAŁT TWOICH BUTÓW Z JUTRA","THE FLOOR REMEMBERS THE SHAPE OF YOUR BOOTS FROM TOMORROW"],["W TWOJEJ ŚLINIE PŁYWAJĄ MARTWE PIKSELE","DEAD PIXELS FLOAT IN YOUR SALIVA"],["GŁOS W TELEFONIE ODDYCHA W TWOIM RYTMIE","THE VOICE ON THE PHONE BREATHES IN YOUR RHYTHM"],["KTOŚ DOPISAŁ CI WSPOMNIENIE O TYM SAMOCHODZIE","SOMEONE WROTE A MEMORY OF THIS CAR INTO YOU"],["WIDZISZ ICH MYŚLI. SĄ W KOLORZE MAGENTY.","YOU SEE THEIR THOUGHTS. THEY ARE MAGENTA."],["NIE ZDEJMUJ HOLOGRAMU. POD SPODEM NIC NIE MA.","DO NOT TAKE OFF THE HOLOGRAM. THERE IS NOTHING UNDERNEATH."],["ZEGAR W AUCIE POKAZUJE ROK, KTÓREGO NIE BYŁO","THE CLOCK IN THE CAR SHOWS A YEAR THAT NEVER WAS"],["NAJWYŻSZE PIĘTRO ANAKONDA TOWER? SZKODA, ŻE MAMA TEGO NIE WIDZI","TOP FLOOR OF ANACONDA TOWER? SHAME MOM CANNOT SEE THIS"],["WYBIERZ POSTAĆ","SELECT CHARACTER"],["NIEZNANY","UNKNOWN"],["NIE ZNASZ TEJ TWARZY.","YOU DO NOT KNOW THIS FACE."],["ONA ZNA TWOJĄ.","IT KNOWS YOURS."],["SYGNAŁ: BRAK","SIGNAL: NONE"],["DOSTĘPNA: WKRÓTCE","AVAILABLE: SOON"],["TEN NUMER NIE ISTNIEJE.","THIS NUMBER DOES NOT EXIST."],["PROFIL:","PROFILE:"],["ZAPISANY","SAVED"],["ROZPOCZNIJ GRĘ","START GAME"],["ZABLOKOWANE","LOCKED"],["A/D WYBÓR · ENTER START","A/D SELECT · ENTER START"],["D-PAD WYBÓR · A START","D-PAD SELECT · A START"],["BACKSPACE WRÓĆ","BACKSPACE BACK"],["B WRÓĆ","B BACK"],["CISZA-9","SILENCE-9"],["KABEL","CABLE"],["ŻAŁOBA","MOURNING"],["LALKARZ","PUPPETEER"],["ZASZYTY","STITCHED"],["ZASZYLI MU USTA.","THEY SEWED HIS MOUTH SHUT."],["PRZESTAŁ MÓWIĆ.","HE STOPPED TALKING."],["TERAZ MÓWI W TWOJEJ GŁOWIE.","NOW HE TALKS INSIDE YOUR HEAD."],["OPERATOR... SAM NIE PAMIĘTA CZEGO.","OPERATOR... HE FORGOT OF WHAT."],["PRZETRWAŁ O DWA WIEKI ZA DŁUGO.","SURVIVED TWO CENTURIES TOO LONG."],["ODBIERA TO, CZEGO NIKT NIE MÓWI.","HEARS WHAT NOBODY SAYS OUT LOUD."],["GOGLE WROSŁY W KORĘ MÓZGOWĄ.","GOGGLES GREW INTO HIS CORTEX."],["ŚCIANY SZEPCZĄ KODY DO DRZWI.","THE WALLS WHISPER DOOR CODES."],["ZAMKI PĘKAJĄ OD NADMIARU DANYCH.","LOCKS BREAK FROM DATA OVERLOAD."],["OPŁAKUJE LUDZI, KTÓRYCH JESZCZE","SHE MOURNS THE PEOPLE SHE HAS"],["NIE ZABIŁA. KAŻDY TRUP WYOSTRZA","NOT KILLED YET. EVERY CORPSE"],["JEJ HALUCYNACJE.","SHARPENS HER HALLUCINATIONS."],["ZSZYWA LUDZI Z TEGO, CO ZOSTAŁO.","SEWS PEOPLE FROM WHAT REMAINS."],["NICI Z SUFITU PROWADZĄ JEGO RĘCE.","CEILING THREADS GUIDE HIS HANDS."],["ALBO TO ON PROWADZI NICI.","OR HE IS THE ONE GUIDING THEM."],["WSAD / STRZAŁKI","WASD / ARROWS"],["RUCH","MOVE"],["MYSZ","MOUSE"],["CELOWANIE + WSPOMAGANIE","AIM + AIM ASSIST"],["CELOWANIE","AIM"],["LPM","LMB"],["PPM","RMB"],["STRZAŁ (TRZYMAJ: CYBERSZLUG)","FIRE (HOLD: CYBERCIG)"],["STRZAŁ","FIRE"],["GRANAT / CELOWNIK SNAJPERKI","GRENADE / SNIPER SCOPE"],["DASH · TRZYMAJ: TELEPORT","DASH · HOLD: TELEPORT"],["SPACJA","SPACE"],["ZMIANA BRONI","SWAP WEAPON"],["ATAK WRĘCZ (LECZY TARCZĘ)","MELEE ATTACK (HEALS SHIELD)"],["NEUROLEPTYK: ZERUJE PSYCHOZĘ","NEUROLEPTIC: RESET PSYCHOSIS"],["NEUROLEPTYK","NEUROLEPTIC"],["CYBERCZARY (PSYCHOZA 67%+)","CYBERSPELLS (PSYCHOSIS 67%+)"],["PAUZA / RESTART (TRZYMAJ)","PAUSE / RESTART (HOLD)"],["PAUZA","PAUSE"],["RESTART (W GRZE TRZYMAJ 1 S)","RESTART (HOLD 1 S IN GAME)"],["LEWA GAŁKA","LEFT STICK"],["PRAWA GAŁKA","RIGHT STICK"],["D-PAD L/P","D-PAD L/R"],["LB + D-PAD L/P","LB + D-PAD L/R"],["WYBÓR CYBERCZARU","SELECT CYBERSPELL"],["RZUĆ WYBRANY CYBERCZAR","THROW SELECTED CYBERSPELL"],["JAK ŚRODKOWY PRZYCISK MYSZY","SAME AS MIDDLE MOUSE BUTTON"],["D-PAD, A WYBÓR, B WSTECZ","D-PAD, A SELECT, B BACK"],["BRONIE TE SAME DLA KAŻDEJ POSTACI.","WEAPONS ARE THE SAME FOR EVERY CHARACTER."],["WEJDŹ W DRZWI. ZA NIMI JEST TEN SAM POKÓJ. CHYBA.","GO THROUGH THE DOOR. SAME ROOM BEHIND. PROBABLY."],["AKTYWNE OD PSYCHOZY 67%","ACTIVE FROM PSYCHOSIS 67%"],["EGZEKUCJA ŁAŃCUCHOWA","CHAIN EXECUTION"],["KRWAWA DETONACJA","BLOOD DETONATION"],["WRZASK APOKALIPSY","APOCALYPSE SCREAM"],["PROMIEŃ SANGUINIUSA","SANGUINE BEAM"],["OSTATNI ROZKAZ","LAST ORDER"],["KRWAWY RYKOSZET","BLOOD RICOCHET"],["CYBERFURIA","CYBERFURY"],["SZEŚĆ NAPROWADZANYCH WŁÓCZNI","SIX HOMING SPEARS"],["WRÓG WYBUCHA ODŁAMKAMI, REAKCJA ŁAŃCUCHOWA","ENEMY BURSTS INTO SHARDS, CHAIN REACTION"],["STOŻEK KRZYKU, ODBIJA POCISKI","CONE OF SCREAMS, DEFLECTS BULLETS"],["PROMIEŃ PRZEZ CAŁY EKRAN","BEAM ACROSS THE WHOLE SCREEN"],["OPĘTANIE WROGA NA 4 SEKUNDY","POSSESS AN ENEMY FOR 4 SECONDS"],["TWOJE POCISKI ODBIJAJĄ SIĘ OD WROGÓW","YOUR BULLETS RICOCHET OFF ENEMIES"],["FURIA: NIETYKALNOŚĆ I SZYBKOŚĆ","FURY: INVINCIBILITY AND SPEED"],["STRZELBA","SHOTGUN"],["PÓŁAUTOMAT","SEMI-AUTO"],["CYBERSZLUG","CYBERCIG"],["CYBERPISTOLET","CYBERPISTOL"],["SNAJPERKA","SNIPER RIFLE"],["GRA ZRĘCZNOŚCIOWA Z WIDOKU Z GÓRY","TOP-DOWN ARCADE GAME"],["PIXEL ART · MUZYKA NA ŻYWO Z KODU","PIXEL ART · LIVE MUSIC FROM CODE"],["AUTOR: NONAHEX-4","AUTHOR: NONAHEX-4"],["TECHNOLOGIA: HTML5 CANVAS · JS · WEB AUDIO","TECH: HTML5 CANVAS · JS · WEB AUDIO"],["JEDEN PLIK · ZERO ZEWNĘTRZNYCH ZASOBÓW","ONE FILE · ZERO EXTERNAL ASSETS"],["TELEFON ZADZWONIŁ O 3:33.","THE PHONE RANG AT 3:33."],["W SŁUCHAWCE BYŁ TWÓJ GŁOS, TYLKO CICHSZY.","YOUR OWN VOICE WAS ON THE LINE, JUST QUIETER."],["POWIEDZIAŁ CI, CO MASZ ZROBIĆ. ZROBIŁEŚ.","IT TOLD YOU WHAT TO DO. YOU DID IT."],["IM BARDZIEJ SIĘ ROZPADASZ, TYM SILNIEJ BIJESZ.","THE MORE YOU FALL APART, THE HARDER YOU HIT."],["NAJLEPSZY WYNIK:","BEST RESULT:"],["KLIK / SPACJA = POMIŃ","CLICK / SPACE = SKIP"],["A = POMIŃ","A = SKIP"],["TARCZA PĘKŁA!","SHIELD BROKEN!"],["PSYCHOZA","PSYCHOSIS"],["SEKTORY","SECTORS"],["SEKTORÓW","SECTORS"],["SEKTOR","SECTOR"],["CELE:","TARGETS:"],["WYJŚCIE ODBLOKOWANE","EXIT UNLOCKED"],["WYJŚCIE","EXIT"],["PPM CELOWNIK       E WRĘCZ","RMB SCOPE          E MELEE"],["LT CELOWNIK      X WRĘCZ","LT SCOPE         X MELEE"],["PPM GRANAT [","RMB GRENADE ["],["LT GRANAT [","LT GRENADE ["],["/3]   E WRĘCZ","/3]  E MELEE"],["/3]  X WRĘCZ","/3] X MELEE"],["O PAUZA","O PAUSE"],["START PAUZA","START PAUSE"],["SPACJA DASH  Q BROŃ","SPACE DASH  Q GUN"],["A DASH  Y CYBERCZAR","A DASH  Y SPELL"],["O WZNÓW","O RESUME"],["START WZNÓW","START RESUME"],["ZGINĄŁEŚ","YOU DIED"],["ZGINĘŁAŚ","YOU DIED"],["ZMASAKROWANE SEKTORY:","SECTORS MASSACRED:"],["TRZYMAJ ENTER: RESTART","HOLD ENTER: RESTART"],["TRZYMAJ BACK: RESTART","HOLD BACK: RESTART"],["ZABICI:","KILLED:"],["CZAS:","TIME:"],["MAKS. PSYCHOZA:","MAX PSYCHOSIS:"],["NAJCZĘSTSZY CYBERCZAR:","MOST USED CYBERSPELL:"],["BRAK","NONE"],["WIEŻA HEXFELIX","HEXFELIX TOWER"],["ARKOLOGIA NEREIDA","NEREIDA ARCOLOGY"],["BLOK 77","BLOCK 77"],["IGŁA KARMINOWA","CRIMSON NEEDLE"],["GNIAZDO PRYZMAT","PRISM NEST"],["KOMPLEKS SZRON","FROST COMPLEX"],["LABORATORIUM GENETYCZNE","GENETICS LAB"],["LABORATORIUM","LABORATORY"],["SERWEROWNIA","SERVER ROOM"],["BIURA KORPORACJI","CORPORATE OFFICES"],["WĘZEŁ REAKTORA","REACTOR HUB"],["SALA ZARZĄDU","BOARDROOM"],["KOSTNICA KORPORACYJNA","CORPORATE OSSUARY"],["STACJA MAGLEV","MAGLEV STATION"],["HANGAR DRONÓW","DRONE HANGAR"],["KOMORA CHŁODZENIA","COOLING CHAMBER"],["FABRYKA DRONÓW","DRONE FACTORY"],["RÓJ SERWERÓW","SERVER SWARM"],["HOLO-KASYNO","HOLO-CASINO"],["RDZEŃ ENERGETYCZNY","POWER CORE"],["ODLEWNIA","FOUNDRY"],["PIĘTRO ZARZĄDU","EXECUTIVE FLOOR"],["KAPLICA KORPORACYJNA","CORPORATE CHAPEL"],["KLINIKA CYBERNETYCZNA","CYBERNETIC CLINIC"],["ARCHIWUM PAMIĘCI","MEMORY ARCHIVE"],["SANKTUARIUM ZARZĄDU","EXECUTIVE SANCTUM"],["DOK PRZEŁADUNKOWY","CARGO DOCK"],["SZKLARNIA HYDROPONICZNA","HYDROPONIC GREENHOUSE"],["APARTAMENTY DOZORU","OVERSEER APARTMENTS"],["HUTA PLAZMY","PLASMA SMELTER"],["KRWAWY PIERŚCIEŃ","BLOOD RING"],["CENTRUM DANYCH","DATA CENTER"],["CHŁODNIA BIOMASY","BIOMASS COLD STORAGE"],["WĘZEŁ PLAZMY","PLASMA HUB"],["HANGAR GŁÓWNY","MAIN HANGAR"],["WIĘCEJ BŁYSKÓW: WYŁĄCZONE","MORE FLASHES: OFF"],["WIĘCEJ BŁYSKÓW: WŁĄCZONE","MORE FLASHES: ON"],["OVERDOSE","OVERDOSE"],["GODMODE","GODMODE"],["PSYCHIC NOVA","PSYCHIC NOVA"],["ARENA","ARENA"],["BACKSPACE MENU","BACKSPACE MENU"],["B MENU","B MENU"],["MENU","MENU"],["OPCJE","OPTIONS"],["EFEKTY","SOUND FX"],["BŁYSKI","FLASHES"],["JĘZYK","LANGUAGE"],["SKALA PIKSELI","PIXEL SCALE"],["CAŁKOWITA","INTEGER"],["DOPASOWANA","FIT"],["GŁOŚNOŚĆ MUZYKI","MUSIC VOLUME"],["STRZAŁY, KROKI, CYBERCZARY, MENU","SHOTS, STEPS, CYBERSPELLS, MENU"],["MNIEJ = MIGANIE MAKS. 5 NA S (BEZPIECZNIEJ)","FEWER = MAX 5 FLASHES PER S (SAFER)"],["JĘZYK INTERFEJSU","INTERFACE LANGUAGE"],["SKRÓT: KLAWISZ L","SHORTCUT: L KEY"],["CAŁKOWITA = RÓWNE, OSTRE PIKSELE (KLAWISZ U)","INTEGER = EVEN, SHARP PIXELS (U KEY)"],["KLAWIATURA, MYSZ I PAD","KEYBOARD, MOUSE AND PAD"],["OPIS 7 UMIEJĘTNOŚCI (PSYCHOZA 67%+)","ALL 7 SKILLS (PSYCHOSIS 67%+)"],["W/S · A/D ZMIANA · ENTER","W/S · A/D CHANGE · ENTER"],["D-PAD · A ZMIANA","D-PAD · A CHANGE"],["WYNIK:","SCORE:"],["WYNIK","SCORE"],["MAKS. COMBO:","MAX COMBO:"],["NOWY REKORD!","NEW RECORD!"],["REKORD WYNIKU:","BEST SCORE:"],["OCENA SEKTORA","SECTOR RANK"],["PKT","PTS"],["WYWAŻENIE","DOOR SLAM"],["RYKOSZET","RICOCHET"],["PRZEZ SZYBĘ","THROUGH GLASS"],["WRĘCZ","MELEE"]],
+const ENP=[["NIGDYWIESZCZKA","NEVERSPELL"],["GIGANTEKSER","GYGANTEXER"],["KODOŻERCA","CODE-EATER"],["ARACHNOKS","ARACHNOX"],["DOWOLNY KLAWISZ LUB KLIK","PRESS ANY KEY OR CLICK"],["DOWOLNY PRZYCISK","PRESS ANY BUTTON"],["BONUS ZA OCENY","GRADE BONUS"],["RAZEM","TOTAL"],["OCENA","GRADE"],["CZAS","TIME"],["PUNKTY","POINTS"],["NONAHEX-4 PREZENTUJE","NONAHEX-4 PRESENTS"],["ZACZNIJ GRĘ","START GAME"],["STEROWANIE PAD","CONTROLS (PAD)"],["STEROWANIE","CONTROLS"],["CYBERCZARY","CYBERSPELLS"],["CYBERCZAR","CYBERSPELL"],["O GRZE","ABOUT"],["ODBIERZ","ANSWER"],["RYTUAŁ","RITUAL"],["GŁOSY","VOICES"],["KTO PISAŁ","WHO WROTE THIS"],["W/S LUB MYSZ · ENTER","W/S OR MOUSE · ENTER"],["D-PAD · A WYBÓR","D-PAD · A SELECT"],["A/D · ENTER WYCISZ","A/D · ENTER MUTE"],["D-PAD L/P · A WYCISZ","D-PAD L/R · A MUTE"],["L PEŁNY EKRAN","L FULLSCREEN"],["PEŁNY EKRAN","FULLSCREEN"],["MUZYKA","MUSIC"],["REKORD:","RECORD:"],["I = WIĘCEJ BŁYSKÓW!","I = MORE FLASHES!"],["BŁYSKI: 3/S NA 20/S!","FLASHES: 3/S TO 20/S!"],["WIĘCEJ BŁYSKÓW: WŁ.!","MORE FLASHES: ON!"],["I = MNIEJ BŁYSKÓW!","I = FEWER FLASHES!"],["WIĘCEJ BŁYSKÓW (DO 20 NA S)","MORE FLASHES (UP TO 20/S)"],["WIĘCEJ BŁYSKÓW:","MORE FLASHES:"],["BŁYSKI:","FLASHES:"],["MNIEJ","FEWER"],["WIĘCEJ","MORE"],["WŁĄCZONE","ON"],["WYŁĄCZONE","OFF"],["TWOJA KREW MA INNY NUMER SERYJNY NIŻ WCZORAJ","YOUR BLOOD HAS A DIFFERENT SERIAL NUMBER THAN YESTERDAY"],["NIE JESTEŚ W TYM POKOJU. ANI CIELE.","YOU ARE NOT IN THIS ROOM. NOR IN THIS BODY."],["RZECZYWISTOŚĆ NIE ZNIKA, GDY ZAMYKASZ OCZY","REALITY DOES NOT VANISH WHEN YOU CLOSE YOUR EYES"],["W 2270 NIKT JUŻ NIE ŚNI. TO TYLKO BŁĘDY PAMIĘCI.","IN 2270 NOBODY DREAMS ANYMORE. IT IS JUST MEMORY ERRORS."],["ZACIĄGNIJ SIĘ. KOLORY MÓWIĄ PRAWDĘ.","TAKE A DRAG. THE COLORS TELL THE TRUTH."],["KABEL WCHODZI CI POD SKÓRĘ","THE CABLE GOES UNDER YOUR SKIN"],["TEN GŁOS W GŁOWIE MA TWOJĄ TWARZ","THE VOICE IN YOUR HEAD HAS YOUR FACE"],["WSZYSCY TU MAJĄ TE SAME OCZY SAME OCZY SAME OCZY SAME OCZY","EVERYONE HERE HAS THE SAME EYES SAME EYES SAME EYES SAME EYES"],["NIE PRZYPOMINASZ SOBIE WEJŚCIA DO BUDYNKU","YOU DO NOT REMEMBER ENTERING THE BUILDING"],["CZAS TU NIE PŁYNIE. NO I RYBKA.","TIME DOES NOT FLOW HERE. AND THAT IS THAT."],["DYM Z CYBERSZLUGA UKŁADA SIĘ W ICH IMIONA","THE CYBERCIG SMOKE SPELLS OUT THEIR NAMES"],["KTOŚ PATRZY PRZEZ TWOJE ŹRENICE OD ŚRODKA","SOMEONE LOOKS THROUGH YOUR PUPILS FROM INSIDE"],["LUSTRA W TYM SEKTORZE OPÓŹNIAJĄ OBRAZ O SEKUNDĘ","THE MIRRORS IN THIS SECTOR DELAY THE IMAGE BY A SECOND"],["NIE MASZ PULSU. SŁYSZYSZ TYLKO BAS Z PIĘTRA NIŻEJ.","YOU HAVE NO PULSE. YOU ONLY HEAR BASS FROM THE FLOOR BELOW."],["ONI WIEDZĄ, ŻE TO TYLKO EKRAN. TY JESZCZE NIE.","THEY KNOW IT IS JUST A SCREEN. YOU DO NOT, YET."],["KAŻDA KULA MA WYPISANY TWÓJ ADRES","EVERY BULLET HAS YOUR ADDRESS WRITTEN ON IT"],["NIE LICZ ZABITYCH. ICH JEST ZAWSZE TYLE SAMO.","DO NOT COUNT THE DEAD. THERE ARE ALWAYS THE SAME NUMBER."],["ZAPACH OZONU OZNACZA, ŻE KTOŚ TU WCZEŚNIEJ BYŁ TOBĄ","THE SMELL OF OZONE MEANS SOMEONE WAS YOU HERE BEFORE"],["MASKA PROJEKTUJE TWARZ, A NIE ODWROTNIE","THE MASK PROJECTS THE FACE, NOT THE OTHER WAY AROUND"],["PODŁOGA PAMIĘTA KSZTAŁT TWOICH BUTÓW Z JUTRA","THE FLOOR REMEMBERS THE SHAPE OF YOUR BOOTS FROM TOMORROW"],["W TWOJEJ ŚLINIE PŁYWAJĄ MARTWE PIKSELE","DEAD PIXELS FLOAT IN YOUR SALIVA"],["GŁOS W TELEFONIE ODDYCHA W TWOIM RYTMIE","THE VOICE ON THE PHONE BREATHES IN YOUR RHYTHM"],["KTOŚ DOPISAŁ CI WSPOMNIENIE O TYM SAMOCHODZIE","SOMEONE WROTE A MEMORY OF THIS CAR INTO YOU"],["WIDZISZ ICH MYŚLI. SĄ W KOLORZE MAGENTY.","YOU SEE THEIR THOUGHTS. THEY ARE MAGENTA."],["NIE ZDEJMUJ HOLOGRAMU. POD SPODEM NIC NIE MA.","DO NOT TAKE OFF THE HOLOGRAM. THERE IS NOTHING UNDERNEATH."],["ZEGAR W AUCIE POKAZUJE ROK, KTÓREGO NIE BYŁO","THE CLOCK IN THE CAR SHOWS A YEAR THAT NEVER WAS"],["NAJWYŻSZE PIĘTRO ANAKONDA TOWER? SZKODA, ŻE MAMA TEGO NIE WIDZI","TOP FLOOR OF ANACONDA TOWER? SHAME MOM CANNOT SEE THIS"],["WYBIERZ POSTAĆ","SELECT CHARACTER"],["NIEZNANY","UNKNOWN"],["NIE ZNASZ TEJ TWARZY.","YOU DO NOT KNOW THIS FACE."],["ONA ZNA TWOJĄ.","IT KNOWS YOURS."],["SYGNAŁ: BRAK","SIGNAL: NONE"],["DOSTĘPNA: WKRÓTCE","AVAILABLE: SOON"],["TEN NUMER NIE ISTNIEJE.","THIS NUMBER DOES NOT EXIST."],["PROFIL:","PROFILE:"],["ZAPISANY","SAVED"],["ROZPOCZNIJ GRĘ","START GAME"],["ZABLOKOWANE","LOCKED"],["A/D WYBÓR · ENTER START","A/D SELECT · ENTER START"],["D-PAD WYBÓR · A START","D-PAD SELECT · A START"],["BACKSPACE WRÓĆ","BACKSPACE BACK"],["B WRÓĆ","B BACK"],["CISZA-9","SILENCE-9"],["KABEL","CABLE"],["ŻAŁOBA","MOURNING"],["LALKARZ","PUPPETEER"],["ZASZYTY","STITCHED"],["ZASZYLI MU USTA.","THEY SEWED HIS MOUTH SHUT."],["PRZESTAŁ MÓWIĆ.","HE STOPPED TALKING."],["TERAZ MÓWI W TWOJEJ GŁOWIE.","NOW HE TALKS INSIDE YOUR HEAD."],["OPERATOR... SAM NIE PAMIĘTA CZEGO.","OPERATOR... HE FORGOT OF WHAT."],["PRZETRWAŁ O DWA WIEKI ZA DŁUGO.","SURVIVED TWO CENTURIES TOO LONG."],["ODBIERA TO, CZEGO NIKT NIE MÓWI.","HEARS WHAT NOBODY SAYS OUT LOUD."],["GOGLE WROSŁY W KORĘ MÓZGOWĄ.","GOGGLES GREW INTO HIS CORTEX."],["ŚCIANY SZEPCZĄ KODY DO DRZWI.","THE WALLS WHISPER DOOR CODES."],["ZAMKI PĘKAJĄ OD NADMIARU DANYCH.","LOCKS BREAK FROM DATA OVERLOAD."],["OPŁAKUJE LUDZI, KTÓRYCH JESZCZE","SHE MOURNS THE PEOPLE SHE HAS"],["NIE ZABIŁA. KAŻDY TRUP WYOSTRZA","NOT KILLED YET. EVERY CORPSE"],["JEJ HALUCYNACJE.","SHARPENS HER HALLUCINATIONS."],["ZSZYWA LUDZI Z TEGO, CO ZOSTAŁO.","SEWS PEOPLE FROM WHAT REMAINS."],["NICI Z SUFITU PROWADZĄ JEGO RĘCE.","CEILING THREADS GUIDE HIS HANDS."],["ALBO TO ON PROWADZI NICI.","OR HE IS THE ONE GUIDING THEM."],["WSAD / STRZAŁKI","WASD / ARROWS"],["RUCH","MOVE"],["MYSZ","MOUSE"],["CELOWANIE + WSPOMAGANIE","AIM + AIM ASSIST"],["CELOWANIE","AIM"],["LPM","LMB"],["PPM","RMB"],["STRZAŁ (TRZYMAJ: CYBERSZLUG)","FIRE (HOLD: CYBERCIG)"],["STRZAŁ","FIRE"],["GRANAT / CELOWNIK SNAJPERKI","GRENADE / SNIPER SCOPE"],["DASH · TRZYMAJ: TELEPORT","DASH · HOLD: TELEPORT"],["SPACJA","SPACE"],["ZMIANA BRONI","SWAP WEAPON"],["ATAK WRĘCZ (LECZY TARCZĘ)","MELEE ATTACK (HEALS SHIELD)"],["NEUROLEPTYK: ZERUJE PSYCHOZĘ","NEUROLEPTIC: RESET PSYCHOSIS"],["NEUROLEPTYK","NEUROLEPTIC"],["CYBERCZARY (PSYCHOZA 67%+)","CYBERSPELLS (PSYCHOSIS 67%+)"],["PAUZA / RESTART (TRZYMAJ)","PAUSE / RESTART (HOLD)"],["PAUZA","PAUSE"],["RESTART (W GRZE TRZYMAJ 1 S)","RESTART (HOLD 1 S IN GAME)"],["LEWA GAŁKA","LEFT STICK"],["PRAWA GAŁKA","RIGHT STICK"],["D-PAD L/P","D-PAD L/R"],["LB + D-PAD L/P","LB + D-PAD L/R"],["WYBÓR CYBERCZARU","SELECT CYBERSPELL"],["RZUĆ WYBRANY CYBERCZAR","THROW SELECTED CYBERSPELL"],["JAK ŚRODKOWY PRZYCISK MYSZY","SAME AS MIDDLE MOUSE BUTTON"],["D-PAD, A WYBÓR, B WSTECZ","D-PAD, A SELECT, B BACK"],["BRONIE TE SAME DLA KAŻDEJ POSTACI.","WEAPONS ARE THE SAME FOR EVERY CHARACTER."],["WEJDŹ W DRZWI. ZA NIMI JEST TEN SAM POKÓJ. CHYBA.","GO THROUGH THE DOOR. SAME ROOM BEHIND. PROBABLY."],["AKTYWNE OD PSYCHOZY 67%","ACTIVE FROM PSYCHOSIS 67%"],["EGZEKUCJA ŁAŃCUCHOWA","CHAIN EXECUTION"],["KRWAWA DETONACJA","BLOOD DETONATION"],["WRZASK APOKALIPSY","APOCALYPSE SCREAM"],["PROMIEŃ SANGUINIUSA","SANGUINE BEAM"],["OSTATNI ROZKAZ","LAST ORDER"],["KRWAWY RYKOSZET","BLOOD RICOCHET"],["CYBERFURIA","CYBERFURY"],["SZEŚĆ NAPROWADZANYCH WŁÓCZNI","SIX HOMING SPEARS"],["WRÓG WYBUCHA ODŁAMKAMI, REAKCJA ŁAŃCUCHOWA","ENEMY BURSTS INTO SHARDS, CHAIN REACTION"],["STOŻEK KRZYKU, ODBIJA POCISKI","CONE OF SCREAMS, DEFLECTS BULLETS"],["PROMIEŃ PRZEZ CAŁY EKRAN","BEAM ACROSS THE WHOLE SCREEN"],["OPĘTANIE WROGA NA 4 SEKUNDY","POSSESS AN ENEMY FOR 4 SECONDS"],["TWOJE POCISKI ODBIJAJĄ SIĘ OD WROGÓW","YOUR BULLETS RICOCHET OFF ENEMIES"],["FURIA: NIETYKALNOŚĆ I SZYBKOŚĆ","FURY: INVINCIBILITY AND SPEED"],["STRZELBA","SHOTGUN"],["PÓŁAUTOMAT","SEMI-AUTO"],["CYBERSZLUG","CYBERCIG"],["CYBERPISTOLET","CYBERPISTOL"],["SNAJPERKA","SNIPER RIFLE"],["GRA ZRĘCZNOŚCIOWA Z WIDOKU Z GÓRY","TOP-DOWN ARCADE GAME"],["PIXEL ART · MUZYKA NA ŻYWO Z KODU","PIXEL ART · LIVE MUSIC FROM CODE"],["AUTOR: NONAHEX-4","AUTHOR: NONAHEX-4"],["TECHNOLOGIA: HTML5 CANVAS · JS · WEB AUDIO","TECH: HTML5 CANVAS · JS · WEB AUDIO"],["JEDEN PLIK · ZERO ZEWNĘTRZNYCH ZASOBÓW","ONE FILE · ZERO EXTERNAL ASSETS"],["TELEFON ZADZWONIŁ O 3:33.","THE PHONE RANG AT 3:33."],["W SŁUCHAWCE BYŁ TWÓJ GŁOS, TYLKO CICHSZY.","YOUR OWN VOICE WAS ON THE LINE, JUST QUIETER."],["POWIEDZIAŁ CI, CO MASZ ZROBIĆ. ZROBIŁEŚ.","IT TOLD YOU WHAT TO DO. YOU DID IT."],["IM BARDZIEJ SIĘ ROZPADASZ, TYM SILNIEJ BIJESZ.","THE MORE YOU FALL APART, THE HARDER YOU HIT."],["NAJLEPSZY WYNIK:","BEST RESULT:"],["KLIK / SPACJA = POMIŃ","CLICK / SPACE = SKIP"],["A = POMIŃ","A = SKIP"],["TARCZA PĘKŁA!","SHIELD BROKEN!"],["PSYCHOZA","PSYCHOSIS"],["SEKTORY","SECTORS"],["SEKTORÓW","SECTORS"],["SEKTOR","SECTOR"],["CELE:","TARGETS:"],["WYJŚCIE ODBLOKOWANE","EXIT UNLOCKED"],["WYJŚCIE","EXIT"],["PPM CELOWNIK       E WRĘCZ","RMB SCOPE          E MELEE"],["LT CELOWNIK      X WRĘCZ","LT SCOPE         X MELEE"],["PPM GRANAT [","RMB GRENADE ["],["LT GRANAT [","LT GRENADE ["],["/3]   E WRĘCZ","/3]  E MELEE"],["/3]  X WRĘCZ","/3] X MELEE"],["O PAUZA","O PAUSE"],["START PAUZA","START PAUSE"],["SPACJA DASH  Q BROŃ","SPACE DASH  Q GUN"],["A DASH  Y CYBERCZAR","A DASH  Y SPELL"],["O WZNÓW","O RESUME"],["START WZNÓW","START RESUME"],["ZGINĄŁEŚ","YOU DIED"],["ZGINĘŁAŚ","YOU DIED"],["ZMASAKROWANE SEKTORY:","SECTORS MASSACRED:"],["TRZYMAJ ENTER: RESTART","HOLD ENTER: RESTART"],["TRZYMAJ BACK: RESTART","HOLD BACK: RESTART"],["ZABICI:","KILLED:"],["CZAS:","TIME:"],["MAKS. PSYCHOZA:","MAX PSYCHOSIS:"],["NAJCZĘSTSZY CYBERCZAR:","MOST USED CYBERSPELL:"],["BRAK","NONE"],["WIEŻA HEXFELIX","HEXFELIX TOWER"],["ARKOLOGIA NEREIDA","NEREIDA ARCOLOGY"],["BLOK 77","BLOCK 77"],["IGŁA KARMINOWA","CRIMSON NEEDLE"],["GNIAZDO PRYZMAT","PRISM NEST"],["KOMPLEKS SZRON","FROST COMPLEX"],["LABORATORIUM GENETYCZNE","GENETICS LAB"],["LABORATORIUM","LABORATORY"],["SERWEROWNIA","SERVER ROOM"],["BIURA KORPORACJI","CORPORATE OFFICES"],["WĘZEŁ REAKTORA","REACTOR HUB"],["SALA ZARZĄDU","BOARDROOM"],["KOSTNICA KORPORACYJNA","CORPORATE OSSUARY"],["STACJA MAGLEV","MAGLEV STATION"],["HANGAR DRONÓW","DRONE HANGAR"],["KOMORA CHŁODZENIA","COOLING CHAMBER"],["FABRYKA DRONÓW","DRONE FACTORY"],["RÓJ SERWERÓW","SERVER SWARM"],["HOLO-KASYNO","HOLO-CASINO"],["RDZEŃ ENERGETYCZNY","POWER CORE"],["ODLEWNIA","FOUNDRY"],["PIĘTRO ZARZĄDU","EXECUTIVE FLOOR"],["KAPLICA KORPORACYJNA","CORPORATE CHAPEL"],["KLINIKA CYBERNETYCZNA","CYBERNETIC CLINIC"],["ARCHIWUM PAMIĘCI","MEMORY ARCHIVE"],["SANKTUARIUM ZARZĄDU","EXECUTIVE SANCTUM"],["DOK PRZEŁADUNKOWY","CARGO DOCK"],["SZKLARNIA HYDROPONICZNA","HYDROPONIC GREENHOUSE"],["APARTAMENTY DOZORU","OVERSEER APARTMENTS"],["HUTA PLAZMY","PLASMA SMELTER"],["KRWAWY PIERŚCIEŃ","BLOOD RING"],["CENTRUM DANYCH","DATA CENTER"],["CHŁODNIA BIOMASY","BIOMASS COLD STORAGE"],["WĘZEŁ PLAZMY","PLASMA HUB"],["HANGAR GŁÓWNY","MAIN HANGAR"],["WIĘCEJ BŁYSKÓW: WYŁĄCZONE","MORE FLASHES: OFF"],["WIĘCEJ BŁYSKÓW: WŁĄCZONE","MORE FLASHES: ON"],["PRZYZYWA CTHULHU","SUMMONING CTHULHU"],["INNY WYMIAR · CTHULHU","ANOTHER DIMENSION · CTHULHU"],["ŻÓŁTY ZNAK","THE YELLOW SIGN"],["OVERDOSE","OVERDOSE"],["GODMODE","GODMODE"],["PSYCHIC NOVA","PSYCHIC NOVA"],["ARENA","ARENA"],["BACKSPACE MENU","BACKSPACE MENU"],["B MENU","B MENU"],["MENU","MENU"],["OPCJE","OPTIONS"],["EFEKTY","SOUND FX"],["BŁYSKI","FLASHES"],["JĘZYK","LANGUAGE"],["SKALA PIKSELI","PIXEL SCALE"],["CAŁKOWITA","INTEGER"],["DOPASOWANA","FIT"],["GŁOŚNOŚĆ MUZYKI","MUSIC VOLUME"],["STRZAŁY, KROKI, CYBERCZARY, MENU","SHOTS, STEPS, CYBERSPELLS, MENU"],["MNIEJ = MIGANIE MAKS. 5 NA S (BEZPIECZNIEJ)","FEWER = MAX 5 FLASHES PER S (SAFER)"],["JĘZYK INTERFEJSU","INTERFACE LANGUAGE"],["SKRÓT: KLAWISZ L","SHORTCUT: L KEY"],["CAŁKOWITA = RÓWNE, OSTRE PIKSELE (KLAWISZ U)","INTEGER = EVEN, SHARP PIXELS (U KEY)"],["KLAWIATURA, MYSZ I PAD","KEYBOARD, MOUSE AND PAD"],["OPIS 7 UMIEJĘTNOŚCI (PSYCHOZA 67%+)","ALL 7 SKILLS (PSYCHOSIS 67%+)"],["W/S · A/D ZMIANA · ENTER","W/S · A/D CHANGE · ENTER"],["D-PAD · A ZMIANA","D-PAD · A CHANGE"],["WYNIK:","SCORE:"],["WYNIK","SCORE"],["MAKS. COMBO:","MAX COMBO:"],["NOWY REKORD!","NEW RECORD!"],["REKORD WYNIKU:","BEST SCORE:"],["OCENA SEKTORA","SECTOR RANK"],["PKT","PTS"],["WYWAŻENIE","DOOR SLAM"],["RYKOSZET","RICOCHET"],["PRZEZ SZYBĘ","THROUGH GLASS"],["WRĘCZ","MELEE"]],
  ENX=new Map(ENP),ENR=ENP.slice().sort((a,b)=>b[0].length-a[0].length).map(([a,b])=>[new RegExp('(?<![A-ZĄĆĘŁŃÓŚŹŻ])'+a.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'(?![A-ZĄĆĘŁŃÓŚŹŻ])','g'),b]),ENC=new Map;
 function EN(s){let r=ENX.get(s);if(r!==undefined)return r;r=ENC.get(s);if(r!==undefined)return r;r=s;for(const[re,b]of ENR)r=r.replace(re,b);if(ENC.size>900)ENC.clear();ENC.set(s,r);return r}
 const TR=s=>LANG=='en'?EN(String(s).toUpperCase()):s,LGT=()=>LANG=='en'?'LANGUAGE: ENGLISH':'JĘZYK: POLSKI';
@@ -272,10 +490,21 @@ for(let n=0;n<26;n++){let a=R()*LW,b=R()*LH;q.fillStyle='#444';for(let t=0,l=25+
 /* [KAMERA 2] mapy efektu liczone dla dwóch buforów: PPL (menu, 320x214) i PPW (świat, 427x286). Elipsa oka w obu ma to samo położenie na ekranie. */
 const ab=(r,gg,b)=>((255<<24)|(b<<16)|(gg<<8)|r),PL=[ab(18,0,42),ab(106,0,200),ab(255,47,208),ab(208,16,32),ab(0,229,255),ab(40,0,60)],RE=[ab(138,6,16),ab(200,16,32)];
 function mkPP(w,h,cx,cy,ra,rb){const n=w*h,P={w,h,FM:new Uint8Array(n),EE:new Float32Array(n),RAD:new Float32Array(n),ANG:new Float32Array(n),im:lc.createImageData(w,h)};P.D=new Uint32Array(P.im.data.buffer);
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=j*w+i,dx=(i+.5-cx)/ra,dy=(j+.5-cy)/rb,e=dx*dx+dy*dy;P.EE[q]=e;P.FM[q]=e>1.1?2:e>.9?1:0;P.RAD[q]=Math.hypot(i-cx,j-cy);P.ANG[q]=Math.atan2(j-cy,i-cx)}return P}
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=j*w+i,dx=(i+.5-cx)/ra,dy=(j+.5-cy)/rb,e=dx*dx+dy*dy;P.EE[q]=e;P.FM[q]=e>1.1?2:e>.9?1:0;P.RAD[q]=Math.hypot(i-cx,j-cy);P.ANG[q]=Math.atan2(j-cy,i-cx)}
+ /* [WYDAJNOŚĆ] winieta (przygaszenie tła poza okiem, FM==2 - ok. 18% bufora) wypalona raz do kanwy:
+    czarny z alfą 64/255 nałożony source-over odpowiada mnożeniu piksela przez 0,75 z pętli post()
+    (różnica maks. 1/255 na kanał). Dzięki temu przy psychozie <= 10% i bez krwi na krawędziach
+    post() nie musi w ogóle czytać bufora - wystarczy jedno drawImage. */
+ P.vg=document.createElement('canvas');P.vg.width=w;P.vg.height=h;
+ {const q=P.vg.getContext('2d'),id=q.createImageData(w,h),d=new Uint32Array(id.data.buffer);for(let i=0;i<n;i++)if(P.FM[i]==2)d[i]=1073741824;q.putImageData(id,0,0)}
+ return P}
 const PPL=mkPP(LW,LH,CX,CY,158,104),PPW=mkPP(WLW,WLH,(CX-WOX)/.75,(CY-WOY)/.75,158/.75,104/.75);
 let rg=2463534242;
-function post(k,bv,P=PPL){const PW2=P.w,PH2=P.h,FM=P.FM,EE=P.EE,RAD=P.RAD,ANG=P.ANG,D=P.D;if(LF)rg=(2463534242^Math.imul(T*2.5|0,2654435761))>>>0||1;/* [BŁYSKI] ziarno zmienia się tylko 2,5x/s */const s=new Uint32Array(g.getImageData(0,0,PW2,PH2).data.buffer),tq=T*FQ(12)|0,ca=Math.round(k*3),ci=k>.7?1:0,L1=PW2-1;
+function post(k,bv,P=PPL){
+/* [WYDAJNOŚĆ] nic do policzenia: przy k<=0,02 i bez krwi cała pętla sprowadza się do winiety (FM==2),
+   a ta jest wypalona w P.vg. getImageData + 122 tys. iteracji + putImageData zastąpione jednym drawImage. */
+ if(k<=.02&&bv<=0){g.drawImage(P.vg,0,0);return}
+ const PW2=P.w,PH2=P.h,FM=P.FM,EE=P.EE,RAD=P.RAD,ANG=P.ANG,D=P.D;if(LF)rg=(2463534242^Math.imul(T*2.5|0,2654435761))>>>0||1;/* [BŁYSKI] ziarno zmienia się tylko 2,5x/s */const s=new Uint32Array(g.getImageData(0,0,PW2,PH2).data.buffer),tq=T*FQ(12)|0,ca=Math.round(k*3),ci=k>.7?1:0,L1=PW2-1;
 for(let y=0;y<PH2;y++){let rw=Math.round(Math.sin(y*.12+T*2.5)*k*3);if(hs(y,tq)<k*.16)rw+=Math.round((hs(y,tq+9)-.5)*26*k);const ro=y*PW2;
 for(let xx=0;xx<PW2;xx++){const i=ro+xx,F=FM[i],sh=F?rw:rw>>3,cc=F?ca:ci;let sx=xx-sh;sx=sx<0?0:sx>L1?L1:sx;let a=sx-cc,b=sx+cc;a=a<0?0:a;b=b>L1?L1:b;
 let o=(s[ro+a]&255)|(s[ro+sx]&65280)|(s[ro+b]&16711680)|4278190080;
@@ -401,44 +630,32 @@ function city(op=0){
    Model low-poly 3D (wyciągnięte profile boczne), rzut prostokątny pod dowolnym kątem, rasteryzacja pikselowa (poly/ln),
    neonowe krawędzie, reflektory, emblemat nietoperza na masce, dysze z płomieniem zamiast kół.
    car(X,Y,S,th,ph,o): X,Y = punkt na ziemi pod środkiem auta, S = piksele na jednostkę, th = kąt kamery od przodu, ph = nachylenie z góry */
-const CM=(()=>{const ext=(pr,z0,z1)=>{let a=0;for(let i=0;i<pr.length;i++){const p=pr[i],q=pr[(i+1)%pr.length];a+=p[0]*q[1]-q[0]*p[1]}if(a<0)pr=pr.slice().reverse();
- const n=pr.length,V=[];for(const p of pr)V.push([p[0],p[1],z1]);for(const p of pr)V.push([p[0],p[1],z0]);
- const F=[{v:[...Array(n).keys()],n:[0,0,1]},{v:[...Array(n).keys()].reverse().map(i=>i+n),n:[0,0,-1]}];
- for(let i=0;i<n;i++){const j=(i+1)%n,dx=pr[j][0]-pr[i][0],dy=pr[j][1]-pr[i][1],L=Math.hypot(dx,dy)||1;F.push({v:[i,j,j+n,i+n],n:[dy/L,-dx/L,0]})}return{V,F}};
- return{body:ext([[-2.25,.3],[-2.4,.34],[-2.44,.74],[-2.28,.88],[-1.45,.83],[.85,.85],[2.25,.76],[2.48,.66],[2.44,.38],[2.25,.3]],-.95,.95),
-  cab:ext([[-1.45,.83],[-.55,1.28],[.2,1.3],[.88,.85]],-.78,.78),
-  wing:ext([[-2.46,.98],[-2.46,1.05],[-2.04,1.03],[-2.04,.98]],-.93,.93),
-  scoop:ext([[.92,.845],[1.0,.92],[1.28,.91],[1.36,.82]],-.22,.22)}})();
+/* [AUTO] profile boczne wyciągnięte przez vext() - wspólne z pozostałymi pojazdami.
+   Wcześniej stał tu lokalny ext(), znak w znak identyczny z vext(). */
+const CM={body:vext([[-2.25,.3],[-2.4,.34],[-2.44,.74],[-2.28,.88],[-1.45,.83],[.85,.85],[2.25,.76],[2.48,.66],[2.44,.38],[2.25,.3]],-.95,.95),
+ cab:vext([[-1.45,.83],[-.55,1.28],[.2,1.3],[.88,.85]],-.78,.78),
+ wing:vext([[-2.46,.98],[-2.46,1.05],[-2.04,1.03],[-2.04,.98]],-.93,.93),
+ scoop:vext([[.92,.845],[1.0,.92],[1.28,.91],[1.36,.82]],-.22,.22)};
 const CRB=['#050508','#0a0a11','#111119','#191923','#23232f'],CRG=['#070b18','#0d1426','#141e38','#1d2b4e'];
-function car(X,Y,S,th,ph,o={}){const ct=Math.cos(th),st=Math.sin(th),cp=Math.cos(ph),sp=Math.sin(ph),V=[cp*ct,sp,cp*st],LT=[.38,.82,.43],
- P=(x,y,z)=>[X+(x*st-z*ct)*S,Y-(-x*sp*ct+y*cp-z*sp*st)*S],dep=(x,y,z)=>x*V[0]+y*V[1]+z*V[2],
- sh=(n,R2)=>{const l=M(0,n[0]*LT[0]+n[1]*LT[1]+n[2]*LT[2]);return R2[N(R2.length-1,Math.floor((.2+.8*l)*R2.length))]},
- Q=(a,co)=>poly(a.map(p=>P(...p)),co),L3=(a,b,co)=>{const p1=P(...a),p2=P(...b);ln(p1[0],p1[1],p2[0],p2[1],co)},
- part=(pt,col,eB,eD)=>{const vis=pt.F.filter(f=>f.n[0]*V[0]+f.n[1]*V[1]+f.n[2]*V[2]>.02),md=f=>f.v.reduce((s,i)=>s+dep(...pt.V[i]),0)/f.v.length;
-  vis.sort((a,b)=>md(a)-md(b));for(const f of vis)poly(f.v.map(i=>P(...pt.V[i])),col(f));
-  const em=new Map();for(const f of vis)for(let i=0;i<f.v.length;i++){const a=f.v[i],b=f.v[(i+1)%f.v.length],k=a<b?a*99+b:b*99+a,e=em.get(k);if(e){e.c++;e.m=f.n}else em.set(k,{a,b,c:1,n:f.n})}
-  for(const e of em.values()){const co=e.c==1||(e.n[0]*e.m[0]+e.n[1]*e.m[1]+e.n[2]*e.m[2])<.8?eB:eD;if(co){const p1=P(...pt.V[e.a]),p2=P(...pt.V[e.b]);ln(p1[0],p1[1],p2[0],p2[1],co)}}},
- pod=(x,z)=>{const el=(y,r)=>{const a=[];for(let i=0;i<16;i++){const t=i/16*PI*2;a.push(P(x+Math.cos(t)*r,y,z+Math.sin(t)*r))}return a},c=P(x,.04,z),fl=M(2,(4+R()*5)*S/22);
-  rc(c[0]-1,c[1],3,fl*.7,'#ff2050');rc(c[0],c[1],1,fl,'#ffd0e0');rc(c[0]-1+(R()*3|0),c[1]+fl*.6,1,fl*.5,'#ff6aa0');
-  poly(el(.06,.38),'#08080e');poly(el(.13,.41),'#0e0e16');poly(el(.2,.42),'#15151f');const tp=el(.27,.42);poly(tp,'#1c1c28');for(let i=0;i<16;i++)ln(...tp[i],...tp[(i+1)%16],'#ff2a4a');
-  poly(el(.28,.2),'#2a2a3a');const h2=P(x,.29,z);rc(h2[0],h2[1],1,1,'#ff6a8a')};
+/* [AUTO] CISZA-9: rzut, cieniowanie, krawędzie, dysze, snopy i światła bierze z vcam().
+   car() miał wcześniej własną kopię tych pomocników (P, dep, sh, Q, L3, part, pod) - ok. 60 linii duplikatu. */
+const CFC=['#ff2050','#ffd0e0','#ff6aa0','#ff2a4a','#ff6a8a'];/* dysza: płomień, rdzeń, iskra, pierścień, piasta */
+function car(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow,beam,front,rear}=vcam(X,Y,S,th,ph);
  /* poświata na ziemi (scena miejska) i snopy reflektorów (tunel) */
- if(o.gy){for(const x of[-1.55,1.55])for(const z of[-.82,.82]){const a=[];for(let i=0;i<14;i++){const t=i/14*PI*2;a.push(P(x+Math.cos(t)*.75,0,z+Math.sin(t)*.75))}poly(a,dp('#ff2050',5))}
-  Q([[-2.3,0,-1.05],[2.3,0,-1.05],[2.3,0,1.05],[-2.3,0,1.05]],dp('#ff2050',3))}
- if(o.beam)for(const z of[-.66,.66])Q([[2.47,.55,z-.08],[2.47,.55,z+.08],[6.8,.15,z+1.3],[6.8,.15,z-1.3]],dp('#7af7ff',3));
- pod(-1.55,-.82);pod(1.55,-.82);
+ if(o.gy)glow([-1.55,1.55],'#ff2050',2.3);
+ if(o.beam)beam(2.47,.55,[-.66,.66],'#7af7ff');
+ pod(-1.55,-.82,CFC);pod(1.55,-.82,CFC);
  part(CM.body,f=>sh(f.n,CRB),'#ff2a4a','#6a0e28');
- if(V[2]>0){for(const x of[-1.55,1.55]){const a=[];for(let i=0;i<=10;i++){const t=i/10*PI;a.push([x+Math.cos(t)*.5,.3+Math.sin(t)*.5,.952])}Q(a,'#040406');for(let i=0;i<10;i++)L3(a[i],a[i+1],'#ff2a4a')}
+ if(V[2]>0){for(const x of[-1.55,1.55])arch(x,.952,'#ff2a4a');
   L3([-2.36,.62,.952],[-2.08,.615,.952],'#ff2fd0');L3([-1.02,.6,.952],[1.02,.59,.952],'#ff2fd0');L3([2.08,.585,.952],[2.42,.58,.952],'#ff2fd0')}
- if(V[0]>0){Q([[2.47,.42,-.42],[2.47,.62,-.42],[2.47,.62,.42],[2.47,.42,.42]],'#050508');L3([2.471,.52,-.42],[2.471,.52,.42],'#ff2a4a');
-  for(const zc of[-.75,-.58,.58,.75]){Q([[2.475,.5,zc-.07],[2.475,.6,zc-.07],[2.475,.6,zc+.07],[2.475,.5,zc+.07]],'#9ff8ff');const c2=P(2.48,.55,zc);rc(c2[0],c2[1],1,1,'#ffffff')}}
- if(V[0]<0)for(const z of[-.95,.95])Q([[-2.445,.56,z*.95],[-2.445,.68,z*.95],[-2.445,.68,z*.45],[-2.445,.56,z*.45]],'#ff1030');
+ if(V[0]>0)front(2.47,.42,'#ff2a4a',[-.75,-.58,.58,.75],.07,'#9ff8ff');
+ if(V[0]<0)rear(-2.445,.56,.68,.45);
  /* emblemat nietoperza na masce + połysk */
  const hy=x=>.85+(x-.85)*(-.09/1.4)+.006,BT=[[.22,0],[.3,.06],[.2,.08],[.16,.18],[.24,.4],[.12,.56],[.02,.46],[-.04,.52],[-.12,.4],[-.18,.44],[-.2,.24],[-.28,.1],[-.3,0]],
   bp=[...BT,...BT.slice(1,-1).reverse().map(p=>[p[0],-p[1]])].map(p=>{const x=1.84+p[0]*1.22;return[x,hy(x),p[1]*1.3]});
  Q(bp,'#3a0a34');for(let i=0;i<bp.length;i++)L3(bp[i],bp[(i+1)%bp.length],'#ff4fd8');
  L3([1.42,hy(1.42),-.7],[2.2,hy(2.2),-.62],'#30303f');
- pod(-1.55,.82);pod(1.55,.82);
+ pod(-1.55,.82,CFC);pod(1.55,.82,CFC);
  for(const z of[-.6,.6])L3([-2.25,.87,z],[-2.25,.98,z],'#ff2a4a');
  part(CM.wing,f=>sh(f.n,CRB),'#ff2a4a','#6a0e28');
  part(CM.cab,f=>f.n[1]>.95?sh(f.n,CRB):sh(f.n,CRG),'#ff4f8a','#6a0e28');
@@ -1827,8 +2044,9 @@ function updCam(dt,snap){const t=camTgt();if(snap){camX=t[0];camY=t[1]}else{cons
 function mWorld(){if(GP.on)return;m.x=CPX*3+(m.sx-WOX)*4;m.y=CPY*3+(m.sy-WOY)*4}
 const w2lx=x=>(x/3-CPX)*.75+WOX,w2ly=y=>(y/3-CPY)*.75+WOY;
 /* ===== [RENDER OTOCZENIA] posadzka, ściany 2.5D (krawędzie neonowe tylko od strony podłogi), osłony z animowanymi detalami, drzwi, szyby, wyjście ===== */
-function flrW(){const pu=.5+(LF?.2:.5)*Math.sin(T*bpm/60*PI*2),vx=M(0,CPX),vy=M(0,CPY),vw=N(WLW,FTM.width-vx),vh=N(WLH,FTM.height-vy),t=THc.ti,k=.72+pu*.45;g.drawImage(FTM,vx,vy,vw,vh,vx,vy,vw,vh);g.globalCompositeOperation='multiply';
- g.fillStyle=ps>30?`hsl(${T*80%360|0},60%,${28+pu*12|0}%)`:`rgb(${N(255,t[0]*k)|0},${N(255,t[1]*k)|0},${N(255,t[2]*k)|0})`;g.fillRect(vx,vy,vw,vh);g.globalCompositeOperation='source-over';g.drawImage(DCV,vx,vy,vw,vh,vx,vy,vw,vh)}
+function flrW(){const pu=.5+(LF?.2:.5)*Math.sin(T*pul/60*PI*2),vx=M(0,CPX),vy=M(0,CPY),vw=N(WLW,FTM.width-vx),vh=N(WLH,FTM.height-vy),t=THc.ti,k=.72+pu*.45;g.drawImage(FTM,vx,vy,vw,vh,vx,vy,vw,vh);g.globalCompositeOperation='multiply';
+ g.fillStyle=ps>30?`hsl(${T*80%360|0},60%,${28+pu*12|0}%)`:`rgb(${N(255,t[0]*k)|0},${N(255,t[1]*k)|0},${N(255,t[2]*k)|0})`;g.fillRect(vx,vy,vw,vh);g.globalCompositeOperation='source-over';g.drawImage(DCV,vx,vy,vw,vh,vx,vy,vw,vh);
+ if(dim>0)dfill('#12002a',.66*dim,vx,vy,vw,vh)/* [HASTUR] inny wymiar: posadzka gaśnie */}
 const ncd=()=>`hsl(${ps>30?(T*80)%360|0:THc.h},80%,32%)`;
 const PRD={
  K(o,X,Y,w,h){const v=h>=w,br=hs(o.sd,3)<.25,gx=X+2,gy=Y+2,gw=w-4,gh=h-5;rc(X,Y,w,h,'#07050c');rc(X+1,Y+1,w-2,h-2,'#3a4660');rc(X+1,Y+1,w-2,1,'#8a9ab8');rc(gx,gy,gw,gh,br?'#0a1418':'#0c3440');
@@ -1846,7 +2064,7 @@ const PRD={
  C(o,X,Y,w,h){const pal=[['#3a2416','#5a3a20'],['#16323a','#24505a'],['#3a1630','#5a2448'],['#2a2a30','#44444e']][o.sd%4],v=h>w;rc(X,Y,w,h,'#07050c');rc(X+1,Y+1,w-2,h-2,pal[0]);
   if(v)for(let y=Y+2;y<Y+h-2;y+=2)rc(X+1,y,w-2,1,pal[1]);else for(let x=X+2;x<X+w-2;x+=2)rc(x,Y+1,1,h-2,pal[1]);
   rc(X+1,Y+1,w-2,1,'#8a8a90');rc(X+1,Y+h-3,w-2,2,'#0a0808');for(let i=0;i<3;i++)rc(X+1+i,Y+h-4-i,1,1,'#ffe066');rc(X+(w>>1)-1,Y+(h>>1)-1,3,2,'#c8c8c8')},
- R(o,X,Y,w,h){const cx=X+w/2,cy=Y+h/2,r=N(w,h)/2,pu=.5+.5*Math.sin(T*bpm/60*PI);disc(cx,cy,r,'#07050c');disc(cx,cy,r-1,'#2a2a34');rng(cx,cy,r-1,'#5a5a6a');
+ R(o,X,Y,w,h){const cx=X+w/2,cy=Y+h/2,r=N(w,h)/2,pu=.5+.5*Math.sin(T*pul/60*PI);disc(cx,cy,r,'#07050c');disc(cx,cy,r-1,'#2a2a34');rng(cx,cy,r-1,'#5a5a6a');
   for(let i=0;i<12;i++){const a=i/12*PI*2+T*.5;rc(cx+Math.cos(a)*(r-3)-1,cy+Math.sin(a)*(r-3)-1,2,2,i%2?'#ffe066':'#141010')}
   disc(cx,cy,r-5,'#3a1008');disc(cx,cy,(r-6)*(.75+pu*.2),dp('#ff8a1a',10+(pu*6|0)));disc(cx,cy,(r-6)*.45,'#ffe066');disc(cx,cy,(r-6)*.2,'#ffffff');rng(cx,cy,r-5,'#00e5ff',10)},
  M(o,X,Y,w,h){const sw=w-4,sh=M(2,N(6,h-7));rc(X,Y,w,h,'#07050c');rc(X+1,Y+1,w-2,h-2,'#1e1e2e');rc(X+1,Y+1,w-2,1,'#3e3e56');rc(X+1,Y+h-3,w-2,2,'#0e0e18');rc(X+2,Y+2,sw,sh,'#04121a');
@@ -1876,7 +2094,7 @@ function bossMark(){const b=MAPD.bm;if(!b)return;const X=b.x/3,Y=b.y/3,r=11+Math
  for(let i=0;i<6;i++){const a=T*.7+i*PI/3;rc(X+Math.cos(a)*(r-2)-1,Y+Math.sin(a)*(r-2)-1,2,2,'#ff2040')}for(let i=0;i<3;i++){const a=-T*1.1+i*PI*2/3,b2=a+PI*2/3;ln(X+Math.cos(a)*(r-5),Y+Math.sin(a)*(r-5),X+Math.cos(b2)*(r-5),Y+Math.sin(b2)*(r-5),'#a0001a')}}
 
 /* ===== [SEKTOR] ładowanie mapy bieżącego etapu (stg 0-3 mapy bojowe, 4 arena bossa) ===== */
-function room(){gn=3;gt=0;buildMap(BV*SPB+stg);f.clearRect(0,0,fl.width,fl.height);cq=[];cps=[];pop=[];obs=[];bl=[];gr=[];dr=[];en=[];skP=[];skW=[];fx=[];rico=ovd=hstop=0;vap=[];novaF=0;skMsg=0;BOSS=null;bPr=[];bTel=[];bHaz=[];bMin=[];bLas=null;ctrlFlip=abrT=slowT=0;spLock=[0,0,0,0,0,0,0];spw=.3;/* [SPAWN] 0,3 s materializacji wrogów */if(p){p.ch=0;p.kx=p.ky=p.stn=0}vapeHiss(0);
+function room(){gn=3;gt=0;buildMap(BV*SPB+stg);f.clearRect(0,0,fl.width,fl.height);cq=[];cps=[];pop=[];obs=[];bl=[];gr=[];dr=[];en=[];skP=[];skW=[];fx=[];rico=ovd=hstop=0;vap=[];novaF=0;skMsg=0;BOSS=null;bPr=[];bTel=[];bHaz=[];bMin=[];bLas=null;ctrlFlip=abrT=slowT=dim=0;spLock=[0,0,0,0,0,0,0];spw=.3;/* [SPAWN] 0,3 s materializacji wrogów */if(p){p.ch=0;p.kx=p.ky=p.stn=0}vapeHiss(0);
  const s0=MAPD.pl||MAPD.ps;p.x=s0.x;p.y=s0.y;p.dt=0;LK.x=p.x;LK.y=p.y;nSn=0;bnT=3.2;
  const D0=bfs(cidx(p.x,p.y));
  for(const[a0,b0,ty]of MAPD.sp){let a=a0,b=b0;if(D0[cidx(a,b)]<0){/* awaryjnie: najbliższa osiągalna komórka */let bd=1e9,bk=-1;for(let n=0;n<GN;n++)if(D0[n]>=0){const dd=Math.hypot(ccx(n)-a,ccy(n)-b);if(dd<bd){bd=dd;bk=n}}if(bk<0)continue;a=ccx(bk);b=ccy(bk)}
@@ -1918,7 +2136,7 @@ function score(e,sty){if(sc!='play')return;SC.cb=SC.ct>0?SC.cb+1:1;SC.ct=3;SC.mx
 /* [PODSUMOWANIE 5] ocena liczona po każdym sektorze, ale pokazywana dopiero zbiorczo po 5 (sc=='sum') */
 function secEnd(){let G='-',B=0;if(SEC.n>0){const tp=SEC.t/SEC.n,q=(SEC.h==0?2:SEC.h<=1?1:0)+(SEC.mx>=SEC.n*.5?2:SEC.mx>=SEC.n*.25?1:0)+(tp<4?2:tp<7?1:0),i=q>=6?0:q>=5?1:q>=4?2:q>=2?3:4;G='SABCD'[i];B=[1500,1000,600,300,0][i];SC.s+=B}RT.push({n:stg+1,g:G,b:B,p:SC.s-SEC.s0,t:SEC.t|0})}
 const mmss=v=>(v/60|0)+':'+String(v%60).padStart(2,'0');
-function sumOpen(){sc='sum';sumT=0;m.l=m.r=0;ehOn=0;eh=0;shake=0;p.ch=0;vapeHiss(0);svBest()}
+function sumOpen(){sc='sum';sumT=0;m.l=m.r=0;ehOn=0;eh=0;shake=0;p.ch=0;dim=0/* [HASTUR] wyjście z areny kończy inny wymiar */;vapeHiss(0);svBest()}
 function sumGo(){if(sc!='sum'||sumT<.8)return;/* krótka blokada: klawisz trzymany przy wyjściu nie przeskoczy ekranu */RT=[];m.l=m.r=0;setLv(LV+1);sc='intro';it=0;irep=1;mblip(1)}
 function sumDraw(){g.fillStyle='#05030a';g.fillRect(0,0,LW,LH);panel(40,14,240,186);tx('WYNIK',CX,22,'#ff2fd0',18,1,'#000');
  tx('SEKTOR',56,46,'#8a7aa8');tx('OCENA',130,46,'#8a7aa8',8,1);tx('CZAS',184,46,'#8a7aa8',8,2);tx('PUNKTY',264,46,'#8a7aa8',8,2);rc(52,56,216,1,'#7a1890');
@@ -2040,7 +2258,7 @@ function drawE0(e,dth){if(e.bs){drawBoss(e);return}const a=e.fa!=null?e.fa:Math.
  if(e.t=='ch'&&e.tr&&!dth)for(const q of e.tr)spr(SCH[e.w],q[0]/3,q[1]/3,a,0,1);/* smuga szarży */
  if(ps>70&&!dth)mut(e,X,Y);else if(e.t=='sn')spr(SSN,X,Y,a,0,dth);else if(e.t=='ch')spr(SCH[e.w],X,Y,a,0,dth);else{EVP=EVAR[(e.v|0)%4];spr(SE,X,Y,a,0,dth);EVP=null}if(e.sh>0&&!dth)rng(X,Y,9,e.sh>.7?'#19e6ff':'#fff',18);if(e.t=='ch'&&!dth)chFx(e,X,Y,a);if(e.qT>T&&!dth)tx('?',X,Y-17,'#ffe066',8,1,'#000')}
 /* posadzka + pulsujący tint (rytm = bpm muzyki) */
-function flr(){const w=AX1-AX0,h=AY1-AY0,pu=.5+(LF?.2:.5)*Math.sin(T*bpm/60*PI*2);g.drawImage(FT,AX0,AY0,w,h,AX0,AY0,w,h);g.globalCompositeOperation='multiply';g.fillStyle=ps>30?`hsl(${T*80%360|0},60%,${28+pu*12|0}%)`:`rgb(${70+pu*50|0},${35+pu*14|0},${130+pu*40|0})`;g.fillRect(AX0,AY0,w,h);g.globalCompositeOperation='source-over'}
+function flr(){const w=AX1-AX0,h=AY1-AY0,pu=.5+(LF?.2:.5)*Math.sin(T*pul/60*PI*2);g.drawImage(FT,AX0,AY0,w,h,AX0,AY0,w,h);g.globalCompositeOperation='multiply';g.fillStyle=ps>30?`hsl(${T*80%360|0},60%,${28+pu*12|0}%)`:`rgb(${70+pu*50|0},${35+pu*14|0},${130+pu*40|0})`;g.fillRect(AX0,AY0,w,h);g.globalCompositeOperation='source-over'}
 /* ściany areny: neonowa krawędź, ciemna ściana pod spodem, czarny cień */
 function border(){const cl=nc(0);for(let i=AX0;i<=AX1;i++){const o2=Math.round(wob(i*3)/3);rc(i,AY0-2+o2,1,2,cl);rc(i,AY0+o2,1,4,'#160c2e');rc(i,AY0+4+o2,1,3,'#000');rc(i,AY1+o2,1,2,cl);rc(i,AY1-3+o2,1,3,'#160c2e')}
 for(let j=AY0;j<=AY1;j++){const o2=Math.round(wob(j*3)/3);rc(AX0-2+o2,j,2,1,cl);rc(AX0+o2,j,3,1,'#160c2e');rc(AX1+o2,j,2,1,cl);rc(AX1-3+o2,j,3,1,'#160c2e')}}
@@ -2135,9 +2353,6 @@ function draw(){g=wg;scene();const k2=N(1,M(0,(ps-10)/80)),lv=(3-N(3,M(0,p.sh)))
    Schizotypowość: oczy w tle śledzą kursor, szepty na brzegach ekranu, etykiety menu na chwilę zamieniają się w "inne słowa", podtytuł się psuje.
    Stan: ms = ekran (main/sel/opt/ctrl/skl/about; ctrl i skl wracają do opt), osel = pozycja w opcjach, msel = pozycja menu, msl = wybrana postać. Zapis: localStorage fh_player, fh_best (rekord pokoi). */
 let pname='CISZA-9',best=0,ms='main',msel=0,msl=0,mT0=0;
-/* [BŁYSKI] LF = mniej błysków, DOMYŚLNIE WŁĄCZONE (klawisz I = więcej błysków, zapis fh_lf2): miganie ograniczone do ok. 2,5 na sekundę zamiast nawet 20. FQ(f) przycina częstotliwość migania.
-   [PAUZA] pz = pauza (O). [RESTART] Enter w grze trzeba przytrzymać 1 s (eh = czas trzymania). */
-let LF=1,pz=0,eh=0,ehOn=0;const FQ=f=>LF?N(f,5):f;
 /* odmiana: 1 sektor, 2-4 sektory, 5+ sektorów */
 const plk=n=>n+' '+(LANG=='en'?(n==1?'SECTOR':'SECTORS'):n==1?'SEKTOR':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'SEKTORY':'SEKTORÓW');
 try{best=+localStorage.getItem('fh_sek')||0;{const v=localStorage.getItem('fh_lf2');LF=v==null?1:+v}localStorage.setItem('fh_player',pname)}catch(err){}
@@ -2169,7 +2384,7 @@ function uiOpt(){head('OPCJE');
  for(let i=0;i<OPT.length;i++){const r=ORC(i),o2=OPT[i],y=OY(i);if(m.mv&&inr(r)&&osel!=i){osel=i;mblip(0)}const sel=i==osel,lc2=sel?'#ffffff':'#9a8ac8',sd=sel?'#000':null;
   if(sel){dfill('#ff2fd0',.22,r[0],r[1],r[2],r[3]);rc(r[0],r[1],r[2],1,'#ff2fd0');rc(r[0],r[1]+r[3]-1,r[2],1,'#ff2fd0')}
   tx(o2.l,42,y,lc2,8,0,sd);
-  if(o2.sl){const n=Math.round(o2.g()*10),pu=i==0&&Math.sin(T*bpm/60*PI*2)>.5;for(let k=0;k<10;k++){const X=OSX+k*6,Y=y;rc(X-1,Y-1,7,9,'#07050c');if(k<n){rc(X,Y,5,7,k==n-1&&pu?'#ffd0f4':SGC[k]);rc(X,Y,5,1,'#ffffff')}else{rc(X,Y,5,7,'#14102a');rc(X,Y+6,5,1,'#3a2a5a')}}/* ostatni segment muzyki pulsuje w rytm */
+  if(o2.sl){const n=Math.round(o2.g()*10),pu=i==0&&Math.sin(T*pul/60*PI*2)>.5;for(let k=0;k<10;k++){const X=OSX+k*6,Y=y;rc(X-1,Y-1,7,9,'#07050c');if(k<n){rc(X,Y,5,7,k==n-1&&pu?'#ffd0f4':SGC[k]);rc(X,Y,5,1,'#ffffff')}else{rc(X,Y,5,7,'#14102a');rc(X,Y+6,5,1,'#3a2a5a')}}/* ostatni segment muzyki pulsuje w rytm */
    tx(n*10+'%',OSX+64,y,lc2,8,0,sd)}
   else if(o2.v)tx((sel?'< ':'')+o2.v()+(sel?' >':''),OSX,y,sel?'#ffe066':'#c8b8ff',8,0,sd);
   else tx('>',OSX,y,sel?'#ffe066':'#6a5a8a',8,0,sd)}
@@ -2268,8 +2483,6 @@ function ptitle(){g.fillStyle='#10002a';g.fillRect(0,0,LW,LH);dfill('#1a0a30',.2
    Nowe tablice: skP (pociski skilli: włócznie, odłamki), skW (efekty: pierścienie, fale, promień, linie), fx (cząsteczki).
    Skille celują wyłącznie w tablicę en (prawdziwi wrogowie); halucynacje (hal) są pomijane. */
 /* [KLAWISZE] indeksy czarów bez zmian; SKK/SKL = klawisz czaru, SKO = kolejność na ekranie (Z..M) */const SKO=[6,1,2,3,0,5,4],SKK=['KeyB','KeyX','KeyC','KeyV','KeyM','KeyN','KeyZ'],SKL='BXCVMNZ',SKN=['EGZEKUCJA ŁAŃCUCHOWA','KRWAWA DETONACJA','WRZASK APOKALIPSY','PROMIEŃ SANGUINIUSA','OSTATNI ROZKAZ','KRWAWY RYKOSZET','CYBERFURIA'],SKC=[1,1,1,1,1,1,1],SKP=67;
-let wr=0;/* [GODMODE] tryb stałej psychozy 100% (klawisz P) */
-let skc=[0,0,0,0,0,0,0],skP=[],skW=[],fx=[],rico=0,ovd=0,hstop=0,skMsg=0,skTxt='';
 /* najbliższy prawdziwy wróg do punktu (bez ex) */
 function near(X,Y,ex,md=1e9){let b=null,bd=md;for(const e of en){if(e.dead||e===ex)continue;const d=Math.hypot(e.x-X,e.y-Y);if(d<bd){bd=d;b=e}}return b}
 function bloodFx(X,Y,n){for(let i=0;i<n;i++){const a=R()*7,v=60+R()*260;fx.push({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.3+R()*.5,c:['#4a0408','#b0121a','#dd1f2a','#ff4a52'][R()*4|0],s:1+(R()*2|0)})}}
@@ -2294,9 +2507,12 @@ function sniperShot(){const ai=m.r&&sAim>.25,a=p.a+(ai?0:(R()-.5)*.12),c=Math.co
 /* celownik gracza: czerwony laser jak u wroga (jaśnieje przez 0,4 s), bez wykrzyknika */
 function drawPAim(){if(wp!=4||!m.r||sc!='play'||pz)return;const[mz,X,Y]=pRay(p.a),k=N(1,sAim/.4);ln(mz[0]/3,mz[1]/3,X/3,Y/3,dp('#ff2040',4+Math.round(k*12)));rc(X/3-1,Y/3-1,3,3,k>=1?'#ffffff':'#ff2040')}
 /* KRWAWA DETONACJA: wróg wybucha na 12 odłamków; wróg zabity odłamkiem też wybucha (reakcja łańcuchowa) */
-function detonate(e){if(e.dead)return;if(e.bs){kill(e,1);return}e.sh=0;kill(e,1);gore(e.x,e.y,40,120);bloodFx(e.x,e.y,22);skW.push({t:'ring',x:e.x,y:e.y,r:0,v:520,l:.4,m:.4});ssx.boom();shake=M(shake,.4);for(let i=0;i<12;i++){const a=i/12*PI*2+R()*.2;skP.push({t:'shard',x:e.x,y:e.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,l:.5})}}
+/* wspólny wybuch: plamy krwi (gq = ilość, gs = rozrzut), cząsteczki, pierścień, dźwięk i 12 odłamków */
+function boomAt(X,Y,gq,gs){gore(X,Y,gq,gs);bloodFx(X,Y,22);skW.push({t:'ring',x:X,y:Y,r:0,v:520,l:.4,m:.4});ssx.boom();shake=M(shake,.4);
+ for(let i=0;i<12;i++){const a=i/12*PI*2+R()*.2;skP.push({t:'shard',x:X,y:Y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,l:.5})}}
+function detonate(e){if(e.dead)return;if(e.bs){kill(e,1);return}e.sh=0;kill(e,1);boomAt(e.x,e.y,40,120)}
 /* OSTATNI ROZKAZ: koniec opętania = eksplozja */
-function detonateAt(X,Y){gore(X,Y,30,100);bloodFx(X,Y,22);skW.push({t:'ring',x:X,y:Y,r:0,v:520,l:.4,m:.4});ssx.boom();shake=M(shake,.4);for(let i=0;i<12;i++){const a=i/12*PI*2+R()*.2;skP.push({t:'shard',x:X,y:Y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,l:.5})}}
+const detonateAt=(X,Y)=>boomAt(X,Y,30,100);
 function mcEnd(e){if(e.dead)return;e.mindControlled=false;kill(e,1);gore(e.x,e.y,35,100);bloodFx(e.x,e.y,16);skW.push({t:'ring',x:e.x,y:e.y,r:0,v:420,l:.35,m:.35});sfx.ex();shake=M(shake,.3)}
 function cast(i){if(ps<SKP||skc[i]>0||spLock[i]>0){ssx.deny();if(spLock[i]>0){skTxt='BLOKADA ['+SKL[i]+']';skMsg=1.2}return}RS.sk[i]++;noise(p.x,p.y,700);const a0=Math.atan2(m.y-p.y,m.x-p.x);
 if(i==0){/* [B] EGZEKUCJA ŁAŃCUCHOWA: do 6 samonaprowadzających włóczni */
@@ -2359,8 +2575,6 @@ document.addEventListener('fullscreenchange',()=>{rs()});document.addEventListen
 /* ===== [CYBERSZLUG] trzecia broń pod Q (wp==2): trzymaj LPM = zaciąganie (0,15-1,0 s), puść = buch psychodelicznego oparu =====
    Opar ignoruje tarcze, zabija prawdziwych wrogów (tablica en, halucynacje pomijane), trwa 1,4 s i zasłania wrogom widok.
    Zabójstwo buchem daje +25% psychozy aż do 200% (ASTRAL OVERDOSE). Przy 200% wybucha PSYCHIC NOVA i psychoza spada do 75%. */
-const VC=['#00e5ff','#ff2fd0','#39ff14','#ffe600','#a040ff'];
-let vap=[],vh=null,novaF=0,LEDC='#00e5ff',MSK=false,FLED=false;/* MSK: maska gracza włączona (psychoza) */
 /* sprite gracza z Cyberszlugiem w dłoni (SPV) i przy ustach w trakcie zaciągania (SPV2); 'L' = świecąca końcówka LED (kolor LEDC) */
 const SPV=mk((r,px)=>{r(4,3,5,10,'k');r(5,3,3,1,'P');r(8,4,4,2,'k');r(11,5,2,2,'k');px(12,6,'S');r(13,6,2,1,'h');px(15,6,'L');r(8,10,3,2,'k');px(11,10,'S');
 r(6,5,3,6,'w');r(5,6,5,4,'w');r(5,6,1,4,'g');px(6,4,'K');px(7,4,'m');px(8,4,'M');px(8,3,'m');px(6,11,'K');px(7,11,'m');px(8,11,'M');px(8,12,'m');px(8,6,'K');px(9,6,'e');px(8,9,'K');px(9,9,'e');px(9,7,'b');px(9,8,'b');r(4,6,1,4,'x')});
@@ -2402,15 +2616,6 @@ function drawCharge(){if(wp!=2)return;const pt=p.ch>0?sprPt(5.5,-.5):sprPt(7.5,-
    Każda postać ma własne: portret 32x32 (HUD i wybór), sprite z góry (+ warianty z Cyberszlugiem), pelerynę/ślad w grze,
    chód z profilu i od tyłu, pozę przed drzwiami, pojazd, tunel i klimat miasta w intro, rekord (fh_best / fh_best_1 / fh_best_2).
    CHR = wybrana postać (zapis fh_chr). Bronie i umiejętności są wspólne. */
-const CH=[{n:'CISZA-9',on:1,L:['OPERATOR... SAM NIE PAMIĘTA CZEGO.','PRZETRWAŁ O DWA WIEKI ZA DŁUGO.','ODBIERA TO, CZEGO NIKT NIE MÓWI.']},
- {n:'KABEL',on:1,L:['GOGLE WROSŁY W KORĘ MÓZGOWĄ.','ŚCIANY SZEPCZĄ KODY DO DRZWI.','ZAMKI PĘKAJĄ OD NADMIARU DANYCH.']},
- {n:'ŻAŁOBA',on:1,L:['OPŁAKUJE LUDZI, KTÓRYCH JESZCZE','NIE ZABIŁA. KAŻDY TRUP WYOSTRZA','JEJ HALUCYNACJE.']},
- {n:'ZASZYTY',on:1,L:['ZASZYLI MU USTA.','PRZESTAŁ MÓWIĆ.','TERAZ MÓWI W TWOJEJ GŁOWIE.']},{n:'LALKARZ',on:1,L:['ZSZYWA LUDZI Z TEGO, CO ZOSTAŁO.','NICI Z SUFITU PROWADZĄ JEGO RĘCE.','ALBO TO ON PROWADZI NICI.']},{n:'',on:0}],
- SLOT=[5,1,2,0,4,3]/* slot na ekranie wyboru -> id postaci: 1 pusty, 2 KABEL, 3 ŻAŁOBA, 4 CISZA-9, 5 LALKARZ, 6 ZASZYTY */,CC=['#e040f0','#39ff14','#ff1f3d','#30f0c0','#ff3dd8'],CC2=['#9a3dff','#00e5ff','#a01428','#14a084','#a0187a'];
-let CHR=0,BEST=[0,0,0,0,0],ZH=[240,150];
-/* [KOLORY POSTACI] paleta postaci: pociski cyberpistoletu i cyberczary Z X V B N M (Wrzask Apokalipsy C bez zmian). a = główny, b = ciemny, c = jasny, d = średni, e = akcent.
-   Nowa postać = nowy wpis pod jej id (slot 5 czeka na kolejną postać; do tego czasu domyślnie fiolet). */
-const CPAL=[{a:'#e040f0',b:'#5a1070',c:'#ffd0ff',d:'#9a3dff',e:'#ff7bff'}/* 0 CISZA-9: fiolet */,{a:'#39ff14',b:'#0d4a16',c:'#d8ffc8',d:'#16a00a',e:'#00e5ff'}/* 1 KABEL: zieleń */,{a:'#ff1f3d',b:'#7a0610',c:'#ffd0d8',d:'#a01428',e:'#ff6a8a'}/* 2 ŻAŁOBA: czerwień */,{a:'#30f0c0',b:'#0a4a3c',c:'#d0fff0',d:'#14a084',e:'#f4f0e6'}/* 3 ZASZYTY: szpitalny seledyn */,{a:'#ff3dd8',b:'#5a0a44',c:'#ffd0f4',d:'#a0187a',e:'#ff7bff'}/* 4 LALKARZ: róż */],PC=()=>CPAL[CHR]||CPAL[0];
 try{for(let i=0;i<5;i++){BEST[i]=+localStorage.getItem(i?'fh_sek_'+i:'fh_sek')||0;BPT[i]=+localStorage.getItem('fh_pts_'+i)||0}const c=+localStorage.getItem('fh_chr')||0;if(CH[c]&&CH[c].on)CHR=c}catch(err){}
 pname=CH[CHR].n;best=BEST[CHR];
 
@@ -2525,7 +2730,6 @@ function cHeadB(){const F=pbF,E=pbE,Pp=pbP,X=pbX,L=pbL,SK='#ecdacb',SH='#cdb3a3'
 /* cache głów do animacji: [przód, profil, tył] (piksele bufora PB 32x32, ta sama skala co sprite'y chodu) */
 let CHD=null;const chHeads=()=>CHD||(CHD=[()=>cHeadF(0,0,'#ff1f3d'),cHeadS,cHeadB].map(fn=>{PB.fill(undefined);fn();return PB.slice()}));
 function pixHeadC(v,X,Y){const B=chHeads()[v],j1=v==1?22:21;for(let j=3;j<j1;j++)for(let i=5;i<27;i++){const c=B[j*32+i];if(c)rc(X+i,Y+j,1,1,c,wq)}}
-const FACES=[null,faceK,faceZ,faceC,faceL];
 
 /* --- sprite'y z góry (patrzą w prawo); ARMS: 0 broń palna, 1 Cyberszlug w dłoni, 2 Cyberszlug przy ustach --- */
 Object.assign(PAL,{j:'#15101e',J:'#3a2458',q:'#f2eef0',Q:'#c8c4d0',f:'#ff1f3d',a:'#16a00a',A:'#1a1626',B:'#2a1430',D:'#ff3dd8',F:'#f2eef0',I:'#c8c0d0',N:'#1a1020',
@@ -2653,15 +2857,22 @@ function vcam(X,Y,S,th,ph){const ct=Math.cos(th),st=Math.sin(th),cp=Math.cos(ph)
   poly(el(.06,.38),'#08080e');poly(el(.13,.41),'#0e0e16');poly(el(.2,.42),'#15151f');const tp=el(.27,.42);poly(tp,'#1c1c28');for(let i=0;i<16;i++)ln(...tp[i],...tp[(i+1)%16],fc[3]);
   poly(el(.28,.2),'#2a2a3a');const h2=P(x,.29,z);rc(h2[0],h2[1],1,1,fc[4])},
  arch=(x,z,co)=>{const a=[];for(let i=0;i<=10;i++){const t=i/10*PI;a.push([x+Math.cos(t)*.5,.3+Math.sin(t)*.5,z])}Q(a,'#040406');for(let i=0;i<10;i++)L3(a[i],a[i+1],co)},
- glow=(xs,c,L)=>{for(const x of xs)for(const z of[-.82,.82]){const a=[];for(let i=0;i<14;i++){const t=i/14*PI*2;a.push(P(x+Math.cos(t)*.75,0,z+Math.sin(t)*.75))}poly(a,dp(c,5))}Q([[-L,0,-1.05],[L,0,-1.05],[L,0,1.05],[-L,0,1.05]],dp(c,3))};
- return{V,P,Q,L3,part,pod,sh,arch,glow}}
+ glow=(xs,c,L)=>{for(const x of xs)for(const z of[-.82,.82]){const a=[];for(let i=0;i<14;i++){const t=i/14*PI*2;a.push(P(x+Math.cos(t)*.75,0,z+Math.sin(t)*.75))}poly(a,dp(c,5))}Q([[-L,0,-1.05],[L,0,-1.05],[L,0,1.05],[-L,0,1.05]],dp(c,3))},
+ /* snop reflektorów w tunelu: x,y = punkt wyjścia na przodzie, zs = pary świateł */
+ beam=(x,y,zs,c,far=6.8)=>{for(const z of zs)Q([[x,y,z-.08],[x,y,z+.08],[far,.15,z+1.3],[far,.15,z-1.3]],dp(c,3))},
+ /* przód: atrapa z neonową listwą (bc) + reflektory (zs = pozycje, hw = połowa szerokości, hc = kolor szkła) */
+ front=(x,gz,bc,zs,hw,hc)=>{Q([[x,.42,-gz],[x,.62,-gz],[x,.62,gz],[x,.42,gz]],'#050508');L3([x+.001,.52,-gz],[x+.001,.52,gz],bc);
+  for(const zc of zs){Q([[x+.005,.5,zc-hw],[x+.005,.6,zc-hw],[x+.005,.6,zc+hw],[x+.005,.5,zc+hw]],hc);const c2=P(x+.01,.55,zc);rc(c2[0],c2[1],1,1,'#ffffff')}},
+ /* tył: dwa czerwone światła na tylnej ścianie (y0..y1 = wysokość, zi = wewnętrzna krawędź) */
+ rear=(x,y0,y1,zi)=>{for(const z of[-.95,.95])Q([[x,y0,z*.95],[x,y1,z*.95],[x,y1,z*zi],[x,y0,z*zi]],'#ff1030')};
+ return{V,P,Q,L3,part,pod,sh,arch,glow,beam,front,rear}}
 /* KABEL: hakerski van na poduszkach: talerz satelitarny, anteny, listwa LED, zielony neon i binarne naklejki */
 const VAN={b:vext([[-2.35,.3],[-2.42,.36],[-2.42,1.5],[-2.3,1.62],[.95,1.62],[1.75,1.02],[2.38,.9],[2.46,.66],[2.42,.38],[2.25,.3]],-.95,.95),
  rack:vext([[-2.0,1.62],[-2.0,1.7],[.6,1.7],[.6,1.62]],-.7,.7)},
  VRB=['#07090a','#0e1412','#16201c','#1f2c26','#2a3a32'],VFC=['#39ff14','#e0ffd0','#9aff7a','#39ff14','#c8ff9a'];
-function van(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S,th,ph);
+function van(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow,beam,front,rear}=vcam(X,Y,S,th,ph);
  if(o.gy)glow([-1.55,1.55],'#39ff14',2.3);
- if(o.beam)for(const z of[-.6,.6])Q([[2.47,.55,z-.08],[2.47,.55,z+.08],[6.8,.15,z+1.3],[6.8,.15,z-1.3]],dp('#7affc8',3));
+ if(o.beam)beam(2.47,.55,[-.6,.6],'#7affc8');
  pod(-1.55,-.82,VFC);pod(1.55,-.82,VFC);
  part(VAN.b,f=>sh(f.n,VRB),'#39ff14','#0d4a16');
  if(V[2]>0){const z=.952;for(const x of[-1.55,1.55])arch(x,z,'#39ff14');
@@ -2670,9 +2881,8 @@ function van(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S,
   L3([-2.38,.96,z],[2.3,.92,z],'#39ff14');L3([-2.38,.88,z],[-.4,.87,z],'#ff2fd0');
   for(let i=0;i<12;i++)for(let r=0;r<3;r++)if(hs(i+r*12,T*FQ(2)|0)>.55){const q=P(-2.1+i*.15,1.12+r*.13,z);rc(q[0],q[1],1,1,'#1d8a0e')}}
  if(V[0]>0){Q([[1.0,1.6,-.82],[1.0,1.6,.82],[1.72,1.06,.82],[1.72,1.06,-.82]].map(p=>[p[0]+.008,p[1]+.01,p[2]]),'#141e38');L3([1.12,1.5,-.4],[1.5,1.2,.3],'#5ad8ff');
-  Q([[2.47,.42,-.5],[2.47,.62,-.5],[2.47,.62,.5],[2.47,.42,.5]],'#050508');L3([2.471,.52,-.5],[2.471,.52,.5],'#39ff14');
-  for(const zc of[-.8,-.64,.64,.8]){Q([[2.475,.5,zc-.06],[2.475,.6,zc-.06],[2.475,.6,zc+.06],[2.475,.5,zc+.06]],'#7affc8');const c2=P(2.48,.55,zc);rc(c2[0],c2[1],1,1,'#ffffff')}}
- if(V[0]<0)for(const z of[-.95,.95])Q([[-2.425,.6,z*.95],[-2.425,.75,z*.95],[-2.425,.75,z*.6],[-2.425,.6,z*.6]],'#ff1030');
+  front(2.47,.5,'#39ff14',[-.8,-.64,.64,.8],.06,'#7affc8')}
+ if(V[0]<0)rear(-2.425,.6,.75,.6);
  pod(-1.55,.82,VFC);pod(1.55,.82,VFC);
  part(VAN.rack,f=>sh(f.n,VRB),'#16a00a','#0d4a16');
  const dc=[-.9,2.05,0],di=[];for(let i=0;i<14;i++){const a=i/14*PI*2;di.push([dc[0]+Math.sin(a)*.2,dc[1]+Math.sin(a)*.38,Math.cos(a)*.46])}
@@ -2684,15 +2894,15 @@ const HEA={b:vext([[-2.95,.3],[-3.05,.36],[-3.05,.86],[-2.9,.95],[.6,.95],[2.3,.
  c:vext([[-2.9,.93],[-2.9,1.56],[-2.72,1.66],[.12,1.66],[.95,.94]],-.86,.86),
  f1:vext([[-3.04,.86],[-3.04,1.14],[-2.3,.94]],.78,.95),f2:vext([[-3.04,.86],[-3.04,1.14],[-2.3,.94]],-.95,-.78)},
  HRB=['#050308','#0b0710','#130c1a','#1c1226','#281a36'],HGL=['#0a0618','#140c26','#1e1236','#2a1a4a'],HFC=['#a040ff','#f0d0ff','#d080ff','#ff2fd0','#ffb0f0'];
-function hearse(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S,th,ph);
+function hearse(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow,beam,front,rear}=vcam(X,Y,S,th,ph);
  if(o.gy)glow([-2.1,1.7],'#a040ff',2.9);
- if(o.beam)for(const z of[-.6,.6])Q([[2.62,.55,z-.08],[2.62,.55,z+.08],[7,.15,z+1.3],[7,.15,z-1.3]],dp('#ff6080',3));
+ if(o.beam)beam(2.62,.55,[-.6,.6],'#ff6080',7);
  pod(-2.1,-.82,HFC);pod(1.7,-.82,HFC);
  part(HEA.b,f=>sh(f.n,HRB),'#ff2fd0','#4a1040');
  if(V[2]>0){const z=.952;for(const x of[-2.1,1.7])arch(x,z,'#ff2fd0');L3([-3.0,.46,z],[2.5,.46,z],'#8d93a2');L3([-3.0,.9,z],[.6,.9,z],'#ff2fd0')}
  if(V[0]>0){Q([[2.615,.42,-.48],[2.615,.64,-.48],[2.615,.64,.48],[2.615,.42,.48]],'#8d93a2');for(let k=-4;k<=4;k++)L3([2.62,.43,k*.11],[2.62,.63,k*.11],'#1c1226');
   for(const zc of[-.75,.75]){Q([[2.6,.5,zc-.09],[2.6,.62,zc-.09],[2.6,.62,zc+.09],[2.6,.5,zc+.09]],'#ff4060');const c2=P(2.61,.56,zc);rc(c2[0],c2[1],1,1,'#ffd0d8')}}
- if(V[0]<0)for(const z of[-.95,.95])Q([[-3.055,.6,z*.95],[-3.055,.78,z*.95],[-3.055,.78,z*.6],[-3.055,.6,z*.6]],'#ff1030');
+ if(V[0]<0)rear(-3.055,.6,.78,.6);
  pod(-2.1,.82,HFC);pod(1.7,.82,HFC);
  part(HEA.f2,f=>sh(f.n,HRB),'#ff2fd0','#4a1040');
  part(HEA.c,f=>(f.n[0]>.3&&f.n[1]>.2)?sh(f.n,HGL):sh(f.n,HRB),'#ff2fd0','#4a1040');
@@ -2727,11 +2937,14 @@ function tunZ(t,pr){g.fillStyle='#0a0010';g.fillRect(0,0,LW,LH);
  hearse(LW*(.16+pr*.5),LH/2+18+Math.sin(t*3)*2+pr*14,(.5+pr*1.1)*13,(54-pr*20)*PI/180,.3,{beam:1});
  if(hs(T*2|0,9)<.15&&(T*2%1)<.12)dfill('#e8d0ff',LF?.12:.3)}
 /* --- klimat miasta --- */
+/* [INTRO] kłódka przy drzwiach biurowca: dioda czerwona, po włamaniu świeci kolorem postaci i pokazuje OK.
+   Ten sam blok stał wcześniej trzy razy (cityK, cityL, cityC), różniąc się tylko kolorem. */
+function lockFx(t,co){const ok=t>10.6;rc(265,146,7,10,'#07050c');rc(266,147,5,8,'#14102a');for(let j=0;j<2;j++)for(let i=0;i<2;i++)rc(267+i*2,151+j*2,1,1,'#3a3a5a');rc(267,148,3,1,ok?co:((T*4|0)%2?'#ff2050':'#5a0010'));
+ if(ok&&t<11.6)tx('OK',268,136,co,8,1,'#000')}
 /* KABEL: binarny szum w oknach wieżowca, dron skanujący fasadę, zamek przy drzwiach (dioda czerwona -> zielona po włamaniu) */
 function cityK(t){for(let r=0;r<13;r++)for(let i=0;i<13;i++)if(hs(i*13+r,T*FQ(6)|0)<.08)rc(176+i*10,r*8+2,7,4,dp('#39ff14',6));
  const dx=240+Math.cos(T*.8)*70,dy=40+Math.sin(T*1.6)*6;poly([[dx,dy+2],[dx-10,dy+30],[dx+10,dy+30]],dp('#39ff14',2));rc(dx-3,dy,7,2,'#07050c');rc(dx-6,dy-1,4,1,'#5a5c70');rc(dx+3,dy-1,4,1,'#5a5c70');rc(dx,dy+2,1,1,(T*6|0)%2?'#39ff14':'#0d3a16');
- const ok=t>10.6;rc(265,146,7,10,'#07050c');rc(266,147,5,8,'#14102a');for(let j=0;j<2;j++)for(let i=0;i<2;i++)rc(267+i*2,151+j*2,1,1,'#3a3a5a');rc(267,148,3,1,ok?'#39ff14':((T*4|0)%2?'#ff2050':'#5a0010'));
- if(ok&&t<11.6)tx('OK',268,136,'#39ff14',8,1,'#000')}
+ lockFx(t,'#39ff14')}
 /* włamanie: rwąca się wiązka z nadgarstka do zamka, hologram z paskiem postępu, iskry */
 function hackFx(w,t){const kp=[268,151];for(let k=0;k<2;k++){let px=w[0],py=w[1];for(let s=1;s<=6;s++){const f=s/6,nx=w[0]+(kp[0]-w[0])*f+(s<6?(R()-.5)*5:0),ny=w[1]+(kp[1]-w[1])*f+(s<6?(R()-.5)*5:0)-Math.sin(f*PI)*6;ln(px,py,nx,ny,k?'#00e5ff':'#39ff14');px=nx;py=ny}}
  const hx=Math.round(w[0]-14),hy=Math.round(w[1]-24),pg=N(1,M(0,(t-9.35)/1.2));dfill('#39ff14',.25,hx,hy,18,12);frame(hx,hy,18,12,'#39ff14');for(let i=0;i<3;i++)rc(hx+2,hy+2+i*3,Math.round(4+hs(i,T*8|0)*11),1,'#c8ffb8');rc(hx,hy+13,Math.round(18*pg),1,'#39ff14');
@@ -2798,9 +3011,9 @@ function btns(X,Y,v){for(let i=0;i<28;i++){const born=hs(i,71)*.9,age=v-born;if(
 /* wóz-pozytywka na poduszkach: cyrkowe pasy, okienko z twarzą lalki, kręcący się kluczyk nakręcania, nici z dachu */
 const TOY={b:vext([[-2.4,.3],[-2.5,.4],[-2.5,1.35],[-2.25,1.62],[1.0,1.62],[1.55,1.15],[2.35,1.0],[2.45,.62],[2.38,.3]],-.95,.95)},
  TRB=['#0a0410','#160a1c','#22102a','#2e1638','#3c1e48'],TFC=['#ff3dd8','#ffe0f8','#ff7bff','#ff3dd8','#ffd0f4'];
-function toyv(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S,th,ph);
+function toyv(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow,beam,front,rear}=vcam(X,Y,S,th,ph);
  if(o.gy)glow([-1.55,1.55],'#ff3dd8',2.3);
- if(o.beam)for(const z of[-.6,.6])Q([[2.46,.6,z-.08],[2.46,.6,z+.08],[6.8,.15,z+1.3],[6.8,.15,z-1.3]],dp('#ff9ae8',3));
+ if(o.beam)beam(2.46,.6,[-.6,.6],'#ff9ae8');
  for(const x of[-2,.5]){const q=P(x,1.62,0);ln(q[0],q[1],q[0]+Math.sin(T*2+x)*2,q[1]-40,'#a0187a')}
  pod(-1.55,-.82,TFC);pod(1.55,-.82,TFC);
  part(TOY.b,f=>sh(f.n,TRB),'#ff3dd8','#5a0a44');
@@ -2810,7 +3023,7 @@ function toyv(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S
   const e1=P(.2,1.28,z),e2=P(.4,1.28,z),mo=P(.3,1.1,z);rc(e1[0],e1[1],1,1,'#07050c');rc(e2[0],e2[1],1,1,(T*5|0)%2?'#ff3dd8':'#07050c');rc(mo[0]-1,mo[1],3,1,'#a0187a')}
  if(V[0]>0){Q([[1.02,1.6,-.82],[1.02,1.6,.82],[1.57,1.17,.82],[1.57,1.17,-.82]].map(p=>[p[0]+.008,p[1]+.01,p[2]]),'#1e1030');L3([1.12,1.5,-.4],[1.45,1.25,.3],'#ff9ae8');
   for(const zc of[-.7,.7]){Q([[2.455,.55,zc-.08],[2.455,.68,zc-.08],[2.455,.68,zc+.08],[2.455,.55,zc+.08]],'#ff7bff');const c2=P(2.46,.61,zc);rc(c2[0],c2[1],1,1,'#ffffff')}}
- if(V[0]<0)for(const z of[-.95,.95])Q([[-2.505,.6,z*.95],[-2.505,.75,z*.95],[-2.505,.75,z*.6],[-2.505,.6,z*.6]],'#ff1030');
+ if(V[0]<0)rear(-2.505,.6,.75,.6);
  pod(-1.55,.82,TFC);pod(1.55,.82,TFC);
  const kx=-.7,ky=1.62,ra=T*3;L3([kx,ky,0],[kx,ky+.4,0],'#c8c0d0');for(const sg of[-1,1]){const a=[];for(let i=0;i<10;i++){const t2=i/10*PI*2,lx=sg*(.3+Math.cos(t2)*.22),ly=ky+.55+Math.sin(t2)*.22;a.push([kx+lx*Math.cos(ra),ly,lx*Math.sin(ra)])}Q(a,'#ff3dd8');for(let i=0;i<10;i++)L3(a[i],a[(i+1)%10],'#ffd0f4')}}
 /* tunel: zszywane gwiaździste pierścienie, wiszące nici, główki lalek lecące na kamerę */
@@ -2824,8 +3037,7 @@ function tunL(t,pr){g.fillStyle='#10000c';g.fillRect(0,0,LW,LH);
 /* miasto: różowy filtr, lalki wiszące na niciach przed wieżowcem, zamek (dioda czerwona -> różowa po otwarciu) */
 function cityL(t){g.globalCompositeOperation='multiply';g.fillStyle='#d8a0d0';g.fillRect(0,0,LW,183);g.globalCompositeOperation='source-over';
  for(let i=0;i<5;i++){const x=Math.round(150+i*48+Math.sin(T*1.3+i)*3),y=Math.round(36+hs(i,3)*60);ln(150+i*48,0,x,y,'#a0187a');rc(x-2,y,5,5,'#f2eef0');rc(x-1,y+2,1,1,'#07050c');rc(x+1,y+2,1,1,'#07050c');rc(x-2,y+5,5,7,'#2a1430');rc(x-3,y+6,1,4,'#2a1430');rc(x+3,y+6,1,4,'#2a1430');rc(x-2,y+12,1,3,'#2a1430');rc(x+2,y+12,1,3,'#2a1430')}
- const ok=t>10.6;rc(265,146,7,10,'#07050c');rc(266,147,5,8,'#14102a');for(let j=0;j<2;j++)for(let i=0;i<2;i++)rc(267+i*2,151+j*2,1,1,'#3a3a5a');rc(267,148,3,1,ok?'#ff3dd8':((T*4|0)%2?'#ff2050':'#5a0010'));
- if(ok&&t<11.6)tx('OK',268,136,'#ff3dd8',8,1,'#000')}
+ lockFx(t,'#ff3dd8')}
 
 /* ===== ZASZYTY: głowy, chód, poza, fale głosu, cząsteczki, ambulans, tunel, miasto ===== */
 /* seledynowy neon (odcinki naprzemiennie) i klamra na końcu zwisającego pasa */
@@ -2883,9 +3095,9 @@ function stitchP(X,Y,v){for(let i=0;i<26;i++){const born=hs(i,61)*.9,age=v-born;
 const AMB={b:vext([[-2.4,.3],[-2.48,.38],[-2.48,1.6],[-2.36,1.7],[.55,1.7],[1.35,1.12],[2.3,1.0],[2.46,.9],[2.48,.62],[2.42,.38],[2.25,.3]],-.95,.95),
  bar:vext([[-.25,1.7],[-.25,1.82],[.4,1.82],[.4,1.7]],-.62,.62)},
  ARB=['#3a3830','#5a564c','#7a7468','#a29c8c','#cac2ac'],AFC=['#30f0c0','#e0fff8','#9afff0','#30f0c0','#d0fff0'];
-function amb(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S,th,ph),fl=(T*FQ(6)|0)%2;
+function amb(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow,beam,front,rear}=vcam(X,Y,S,th,ph),fl=(T*FQ(6)|0)%2;
  if(o.gy)glow([-1.55,1.55],'#30f0c0',2.3);
- if(o.beam)for(const z of[-.6,.6])Q([[2.47,.55,z-.08],[2.47,.55,z+.08],[6.8,.15,z+1.3],[6.8,.15,z-1.3]],dp('#c8fff0',3));
+ if(o.beam)beam(2.47,.55,[-.6,.6],'#c8fff0');
  pod(-1.55,-.82,AFC);pod(1.55,-.82,AFC);
  part(AMB.b,f=>sh(f.n,ARB),'#30f0c0','#0a4a3c');
  if(V[2]>0){const z=.952;for(const x of[-1.55,1.55])arch(x,z,'#30f0c0');
@@ -2894,9 +3106,8 @@ function amb(X,Y,S,th,ph,o={}){const{V,P,Q,L3,part,pod,sh,arch,glow}=vcam(X,Y,S,
   for(let i=0;i<=12;i++){const x=-.75+i*.1,y=.66-Math.sin(i/12*PI)*.08,q=P(x,y,z);rc(q[0],q[1],1,1,'#ff2a48');if(i%3==1){const a=P(x,y+.06,z),b=P(x,y-.06,z);ln(a[0],a[1],b[0],b[1],'#faf9f4')}}
   Q([[.62,1.14,z],[1.25,1.14,z],[.64,1.6,z]],'#141e38');L3([.7,1.45,z],[.9,1.22,z],'#5ad8ff');L3([.58,.42,z],[.58,1.66,z],'#3a3830')}
  if(V[0]>0){Q([[.56,1.69,-.82],[.56,1.69,.82],[1.34,1.13,.82],[1.34,1.13,-.82]].map(p=>[p[0]+.008,p[1]+.01,p[2]]),'#141e38');L3([.7,1.55,-.4],[1.15,1.25,.3],'#5ad8ff');
-  Q([[2.47,.42,-.5],[2.47,.62,-.5],[2.47,.62,.5],[2.47,.42,.5]],'#050508');L3([2.471,.52,-.5],[2.471,.52,.5],'#30f0c0');
-  for(const zc of[-.78,-.62,.62,.78]){Q([[2.475,.5,zc-.06],[2.475,.6,zc-.06],[2.475,.6,zc+.06],[2.475,.5,zc+.06]],'#d0fff0');const c2=P(2.48,.55,zc);rc(c2[0],c2[1],1,1,'#ffffff')}}
- if(V[0]<0)for(const z of[-.95,.95])Q([[-2.485,.6,z*.95],[-2.485,.75,z*.95],[-2.485,.75,z*.6],[-2.485,.6,z*.6]],'#ff1030');
+  front(2.47,.5,'#30f0c0',[-.78,-.62,.62,.78],.06,'#d0fff0')}
+ if(V[0]<0)rear(-2.485,.6,.75,.6);
  pod(-1.55,.82,AFC);pod(1.55,.82,AFC);
  part(AMB.bar,f=>f.n[1]>.9?'#2a2a35':f.n[2]>0?(fl?'#ff1f3d':'#5a0010'):(fl?'#0a4a3c':'#30f0c0'),'#c8ccd4','#3a3a4a');
  for(const zz of[-.4,.4]){const q=P(.08,1.84,zz);rc(q[0]-1,q[1]-1,2,2,(zz>0)==!!fl?'#ff1f3d':'#30f0c0')}}
@@ -2913,8 +3124,7 @@ function cityC(t){g.globalCompositeOperation='multiply';g.fillStyle='#a8d8cc';g.
  const bx=210,by=34;if(hs(T*FQ(3)|0,17)>.12){dfill('#30f0c0',.18,bx,by,60,20);frame(bx,by,60,20,'#30f0c0');
   for(let i=0;i<=40;i++){const x=bx+10+i,y=by+8+Math.round(Math.sin(i/40*PI)*4);rc(x,y,1,1,'#ff2a48');if(i%5==2)rc(x,y-2,1,5,'#faf9f4')}
   for(let y=by+2;y<by+19;y+=3)rc(bx+1,y,58,1,dp('#07050c',6))}
- const ok=t>10.6;rc(265,146,7,10,'#07050c');rc(266,147,5,8,'#14102a');for(let j=0;j<2;j++)for(let i=0;i<2;i++)rc(267+i*2,151+j*2,1,1,'#3a3a5a');rc(267,148,3,1,ok?'#30f0c0':((T*4|0)%2?'#ff2050':'#5a0010'));
- if(ok&&t<11.6)tx('OK',268,136,'#30f0c0',8,1,'#000')}
+ lockFx(t,'#30f0c0')}
 
 /* ===== [PAD] Gamepad API (układ standardowy: Xbox / PlayStation) =====
    GRA: lewa gałka = ruch (analogowo), prawa gałka = celowanie z lekkim wspomaganiem (wróg w stożku ok. 10-17° i w zasięgu wzroku),
@@ -3002,15 +3212,7 @@ addEventListener('gamepaddisconnected',()=>{if(sc=='play'&&GP.on&&!pz){pz=1;psel
    bMin (kopie CODE-EATERA), bLas (ciągły laser ABSOLUTTE, zatrzymywany przez ray() na ścianach).
    Fazy: 2. faza poniżej 50% HP; CODE-EATER ma dodatkowo 3. fazę przy HP <= 10.
    Debug: [+] (Equal / NumpadAdd) podmienia bossa na następnego z listy i stawia go obok gracza - na dowolnej mapie. */
-const BOSSN=['NIGDYWIESZCZKA','GIGANTEKSER','KODOŻERCA','ARACHNOKS','ABSOLUTTE','CYBERHASTUR'],
- /* BIMPL: 0 = slot zarezerwowany, AI jeszcze nie napisane (CYBERHASTUR) - zeby go wlaczyc: BIMPL[5]=1 + funkcje b6/dB6 */
- BIMPL=[1,1,1,1,1,0],
- /* stale przypisanie bossa do areny (klucz = nazwa mapy z MAPS, czyli MAPD.n) */
- BARENA={'ODLEWNIA':3,'HANGAR GŁÓWNY':5,'SALA ZARZĄDU':2,'KOMORA CHŁODZENIA':0,'SANKTUARIUM ZARZĄDU':4,'KRWAWY PIERŚCIEŃ':1},
- BCOL=[{a:'#00e5ff',b:'#0f7a86',c:'#ff2fd0'},{a:'#ff8a1a',b:'#7a2a06',c:'#ffe066'},{a:'#39ff14',b:'#0d4a16',c:'#ff2fd0'},{a:'#ff2040',b:'#5a0010',c:'#ffe066'},{a:'#ffe066',b:'#7a5a10',c:'#ff2fd0'},{a:'#c018e0',b:'#3a0048',c:'#39ff14'}],
- BST=[{hp:60,r:14,sp:270},{hp:95,r:30,sp:78},{hp:80,r:24,sp:150},{hp:85,r:22,sp:185},{hp:70,r:16,sp:165},{hp:110,r:26,sp:140}];
-let BOSS=null,bPr=[],bTel=[],bHaz=[],bMin=[],bLas=null,spLock=[0,0,0,0,0,0,0],ctrlFlip=0,abrT=0,slowT=0;
-function mkBoss(ty,x,y){const S=BST[ty];return{ty,bs:1,t:'bs',x,y,hp:S.hp,mhp:S.hp,r:S.r,sh:0,al:1,fa:0,ph:0,f2:0,f3:0,st:'idle',tm:.8,cd:1.1,sq:0,inv:0,stn:0,da:0,tc:0,swT:-9,swD:0,flash:0,gl:0,mim:0,tr:[],anim:0}}
+function mkBoss(ty,x,y){const S=BST[ty];return{ty,bs:1,t:'bs',x,y,hp:S.hp,mhp:S.hp,r:S.r,sh:0,al:1,fa:0,ph:0,f2:0,f3:0,st:'idle',tm:.8,cd:1.1,sq:0,inv:0,stn:0,da:0,tc:0,swT:-9,swD:0,flash:0,gl:0,mim:0,mnt:0/* dosiada Cthulhu */,sx:0,sy:0,tr:[],anim:0}}
 function spawnBoss(ty,x,y){BOSS=mkBoss(ty,x,y);en.push(BOSS);bPr=[];bTel=[];bHaz=[];bMin=[];bLas=null;skTxt=BOSSN[ty];skMsg=2.6;shake=M(shake,.5);
  if(A){const t=A.currentTime;[55,82,110].forEach((f,i)=>o(t+i*.1,f,1.1,.5,'sawtooth',f*3,900));nz(t,.9,.4,400)}}
 /* wolny punkt podłogi (bez ściany i osłony) w promieniu rad od (cx,cy) - boss nigdy nie materializuje się w ścianie */
@@ -3041,10 +3243,13 @@ function bossDie(B){if(B.dead)return;B.dead=1;B.hp=0;bPr=[];bTel=[];bHaz=[];bMin
 function aiBoss(B,dt){if(!BOSS||BOSS.dead)BOSS=B;
  B.anim+=dt;B.tc=M(0,B.tc-dt);B.flash=M(0,B.flash-dt);B.gl=M(0,B.gl-dt);B.inv=M(0,B.inv-dt);LK.x=p.x;LK.y=p.y;
  if(!B.f2&&B.hp<=B.mhp*.5){B.f2=1;B.st='idle';B.cd=.45;B.sq=0;shake=M(shake,.6);skTxt=BOSSN[B.ty]+': FAZA 2';skMsg=2.2;ssx.ovd();
-  if(B.ty==0){ctrlFlip=3;abrT=3}if(B.ty==2){bSplit(B);B.spl=1}}
- if(B.ty==2&&!B.f3&&B.hp<=10){B.f3=1;B.f2=1;B.st='idle';B.cd=.3;skTxt=BOSSN[2]+': FAZA 3';skMsg=2.2;shake=M(shake,.5);ssx.modem()}
+  if(B.ty==0){ctrlFlip=3;abrT=3}if(B.ty==2){bSplit(B);B.spl=1}
+  if(B.ty==5){B.mnt=1;B.r=44;B.inv=.9;skTxt='PRZYZYWA CTHULHU';skMsg=2.8;shake=M(shake,.9);hstop=M(hstop,.07);bPsy(12);
+   for(let i=0;i<34;i++){const a=R()*7,v=90+R()*320;fx.push({x:B.x,y:B.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+R()*.6,c:[BCOL[6].a,BCOL[5].a,'#0a3a2a','#ffffff'][R()*4|0],s:1+(R()*2|0)})}}}
+ if(B.ty==2&&!B.f3&&B.hp<=B.mhp*.125){/* [HP] próg liczony z puli, nie na sztywno 10 */B.f3=1;B.f2=1;B.st='idle';B.cd=.3;skTxt=BOSSN[2]+': FAZA 3';skMsg=2.2;shake=M(shake,.5);ssx.modem()}
+ if(B.ty==5&&!B.f3&&B.hp<=B.mhp*.22){B.f3=1;B.f2=1;hasturDim(B)}
  if(B.stn>0){B.stn-=dt;if(R()<.3)fx.push({x:B.x+(R()-.5)*B.r*2,y:B.y-B.r,vx:(R()-.5)*30,vy:-40,l:.5,c:R()<.5?'#3e3838':'#5a5a6a',s:2});return}
- ([b1,b2,b3,b4,b5][B.ty]||b1)(B,dt);bTouch(B)}
+ ([b1,b2,b3,b4,b5,b6,bCth][B.ty]||b1)(B,dt);bTouch(B)}
 /* --- 1. NEVERSPELL: hakerka. Trzyma dystans, teleportuje się z glitchem, EMP podnosi psychozę i blokuje cyberczary,
        wolne samonaprowadzające kule plazmy. Faza 2: odwraca WSAD na 3 s + zakłócenia obrazu. --- */
 function b1(B,dt){const pa=Math.atan2(p.y-B.y,p.x-B.x),d=Math.hypot(p.x-B.x,p.y-B.y),sp=BST[0].sp*(B.f2?1.25:1);B.fa=pa;
@@ -3161,6 +3366,63 @@ function b5(B,dt){const pa=Math.atan2(p.y-B.y,p.x-B.x),d=Math.hypot(p.x-B.x,p.y-
    sfx.sg2();B.st='idle';B.cd=1.35}return}
  if(B.st=='lasw'){if(B.tm<=0){bLas={x:B.x,y:B.y,a:B.da,sw:(R()<.5?-1:1)*.55,tm:2.7,cd:0,ex:B.x,ey:B.y};B.st='las';B.tm=2.7;ssx.rail()}return}
  if(B.st=='las'){if(bLas){bLas.x=B.x;bLas.y=B.y;bLas.a+=bLas.sw*dt}if(B.tm<=0){bLas=null;B.st='idle';B.cd=1.5}return}}
+/* --- 6. CYBERHASTUR (Król w Żółci): trzy fazy ---
+    F1: unosi się nad podłogą, spod postrzępionej szaty wystrzeliwują macki (sygnalizacja liniami),
+        rzuca Żółty Znak - wolny pocisk naprowadzający, który mocno podbija psychozę.
+    F2 (HP <= 50%): przyzywa CTHULHU i dosiada jego głowy - sylwetka rośnie do r=44, dochodzi fala
+        skrzydeł (duży odrzut) i obrotowy zamiatacz macek, salwy są gęstsze i szersze.
+    F3 (HP <= 22%): wtrąca gracza do innego wymiaru (arena gaśnie, w tle otwiera się oko) i zsiada z
+        Cthulhu. Od tej chwili CTHULHU jest osobnym przeciwnikiem z własnym HP i AI, a wyjście
+        odblokowuje się dopiero po obu (unlockExit czeka na pustą tablicę en). */
+function b6(B,dt){const pa=Math.atan2(p.y-B.y,p.x-B.x),d=Math.hypot(p.x-B.x,p.y-B.y),
+  sp=BST[5].sp*(B.f3?1.4:B.mnt?.78:1);B.fa=pa;
+ if(B.st=='idle'){const want=d<210?-.85:d>470?1:0,st=Math.sin(T*1.2)>0?1:-1;
+  mvE(B,(Math.cos(pa)*want+Math.cos(pa+1.57)*st*.75)*sp*dt,(Math.sin(pa)*want+Math.sin(pa+1.57)*st*.75)*sp*dt,B.r);
+  if((B.cd-=dt)<=0){const r=R();
+   if(B.mnt&&r<.26){B.st='wngw';B.tm=.75;bTg('circ',{x:B.x,y:B.y,r:255,m:.75})}
+   else if(B.mnt&&r<.5){B.st='swpw';B.tm=.6;bTg('circ',{x:B.x,y:B.y,r:205,m:.6})}
+   else if(r<.76){const n=B.sq=B.mnt||B.f3?5:3,w=B.mnt?.92:.44;B.st='tntw';B.tm=.55;B.da=pa;
+    for(let i=0;i<n;i++)bTg('line',{x:B.x,y:B.y,a:pa+(i-(n-1)/2)*w,len:430,w:24,m:.55})}
+   else{B.st='sgnw';B.tm=.5;bTg('circ',{x:B.x,y:B.y,r:52,m:.5})}}
+  return}
+ B.tm-=dt;
+ if(B.st=='tntw'){if(B.tm<=0){const n=B.sq,w=B.mnt?.92:.44;
+   for(let i=0;i<n;i++)bHaz.push({k:'tent',x:B.x,y:B.y,a:B.da+(i-(n-1)/2)*w,len:430,l:.5,m:.5,hit:0});
+   sfx.wnd();shake=M(shake,.3);B.st='idle';B.cd=B.f3?.55:B.mnt?.75:1.15}return}
+ if(B.st=='sgnw'){if(B.tm<=0){const n=B.f3?5:B.mnt?5:3;
+   for(let i=0;i<n;i++)bShot(B.x,B.y,pa+(i-(n-1)/2)*.38,185,'sign',{r:9,l:7,hm:1.5,sp:188});
+   ssx.modem();B.st='idle';B.cd=B.mnt?.85:1.35}return}
+ if(B.st=='swpw'){if(B.tm<=0){B.st='swp';B.tm=1.35;B.sq=0;sfx.wnd()}return}
+ if(B.st=='swp'){mvE(B,Math.cos(pa)*sp*.6*dt,Math.sin(pa)*sp*.6*dt,B.r);
+  if((B.sq-=dt)<=0){B.sq=.26;skW.push({t:'ring',x:B.x,y:B.y,r:115,v:430,l:.24,m:.24});
+   if(Math.hypot(p.x-B.x,p.y-B.y)<215){if(hurt())bKb(pa,410);bPsy(6);shake=M(shake,.3)}}
+  if(B.tm<=0){B.st='idle';B.cd=.95}return}
+ if(B.st=='wngw'){if(B.tm<=0){skW.push({t:'ring',x:B.x,y:B.y,r:0,v:920,l:.55,m:.55});
+   bHaz.push({k:'blast',x:B.x,y:B.y,r:255,l:.4,m:.4});sfx.ex();shake=M(shake,.75);
+   if(Math.hypot(p.x-B.x,p.y-B.y)<265){if(hurt())bKb(Math.atan2(p.y-B.y,p.x-B.x),780);bPsy(10)}
+   B.st='idle';B.cd=1.45}return}}
+/* przejście do 3. fazy: błysk, przerzucenie gracza na środek innego wymiaru, zsiadka i osobny Cthulhu */
+function hasturDim(B){B.mnt=0;B.r=BST[5].r;B.st='idle';B.cd=1.3;B.inv=1.3;dim=1;novaF=.65;
+ shake=M(shake,1);hstop=M(hstop,.13);
+ const c=bFree(MPW/2,MPH/2,240,13);p.x=c[0];p.y=c[1];p.kx=p.ky=p.vx=p.vy=0;p.dt=0;p.iv=1;updCam(0,1);
+ const h=bFree(p.x,p.y,430,B.r);B.x=h[0];B.y=h[1];
+ const q=bFree(p.x,p.y,470,BST[6].r),C=mkBoss(6,q[0],q[1]);C.hp=C.mhp=Math.round(B.mhp*.5);C.cd=1.6;en.push(C);
+ bPr=[];bTel=[];bHaz=[];bLas=null;
+ skTxt='INNY WYMIAR · CTHULHU';skMsg=3.4;bPsy(20);
+ if(A){const t=A.currentTime;[41,58,73].forEach((f,i)=>o(t+i*.12,f,1.5,.55,'sawtooth',f*2.5,700));nz(t,1.2,.5,320)}}
+/* --- CTHULHU (tylko 3. faza): wolny, ogromny; uderzenie łapą w miejsce gracza, harpun macką i obrotowy promień z oka --- */
+function bCth(B,dt){const pa=Math.atan2(p.y-B.y,p.x-B.x),d=Math.hypot(p.x-B.x,p.y-B.y),sp=BST[6].sp;B.fa=pa;
+ if(B.st=='idle'){if(d>170)mvE(B,Math.cos(pa)*sp*dt,Math.sin(pa)*sp*dt,B.r);
+  if((B.cd-=dt)<=0){const r=R();
+   if(r<.36){B.st='slmw';B.tm=.72;B.sx=p.x;B.sy=p.y;bTg('circ',{x:p.x,y:p.y,r:135,m:.72})}
+   else if(r<.7){B.st='grbw';B.tm=.6;B.da=pa;bTg('line',{x:B.x,y:B.y,a:pa,len:720,w:16,m:.6})}
+   else{B.st='eyew';B.tm=.85;B.da=pa;bTg('line',{x:B.x,y:B.y,a:pa,len:1300,w:20,m:.85})}}
+  return}
+ B.tm-=dt;
+ if(B.st=='slmw'){if(B.tm<=0){bBoom(B.sx,B.sy);bHaz.push({k:'fire',x:B.sx,y:B.sy,r:72,l:3,m:3,cd:0});B.st='idle';B.cd=1.25}return}
+ if(B.st=='grbw'){if(B.tm<=0){bShot(B.x,B.y,B.da,760,'harp',{r:8,l:1.4});sfx.snp();B.st='idle';B.cd=1.5}return}
+ if(B.st=='eyew'){if(B.tm<=0){bLas={x:B.x,y:B.y,a:B.da,sw:(R()<.5?-1:1)*.42,tm:2.2,cd:0,ex:B.x,ey:B.y};B.st='eye';B.tm=2.2;ssx.rail()}return}
+ if(B.st=='eye'){if(bLas){bLas.x=B.x;bLas.y=B.y;bLas.a+=bLas.sw*dt}if(B.tm<=0){bLas=null;B.st='idle';B.cd=1.7}return}}
 /* ===== aktualizacja systemu: timery efektów, pociski, strefy, kopie, laser ===== */
 function bBoom(x,y){sfx.ex();shake=M(shake,.45);scorch(x,y);blastEnv(x,y,105);
  bHaz.push({k:'blast',x,y,r:105,l:.32,m:.32});
@@ -3174,7 +3436,8 @@ function updBossSys(dt){
  ctrlFlip=M(0,ctrlFlip-dt);abrT=M(0,abrT-dt);slowT=M(0,slowT-dt);
  for(const w of bTel)w.l-=dt;bTel=bTel.filter(w=>w.l>0);
  for(const h of bHaz){h.l-=dt;
-  if(h.k=='fire'){h.cd-=dt;if(h.cd<=0&&Math.hypot(p.x-h.x,p.y-h.y)<h.r){h.cd=.55;if(hurt())shake=M(shake,.2)}}}
+  if(h.k=='fire'){h.cd-=dt;if(h.cd<=0&&Math.hypot(p.x-h.x,p.y-h.y)<h.r){h.cd=.55;if(hurt())shake=M(shake,.2)}}
+  else if(h.k=='tent'&&!h.hit&&bSeg(h.x,h.y,h.x+Math.cos(h.a)*h.len,h.y+Math.sin(h.a)*h.len,24)){h.hit=1;if(hurt())bKb(h.a,370);bPsy(5)}}
  bHaz=bHaz.filter(h=>h.l>0);
  for(const b of bPr){
   if(b.l<=0)continue;
@@ -3193,6 +3456,7 @@ function updBossSys(dt){
     for(let i=0;i<14;i++){const a=R()*7;fx.push({x:p.x,y:p.y,vx:Math.cos(a)*120,vy:Math.sin(a)*120,l:.5,c:i%2?'#39ff14':'#ff2fd0',s:2})}
     if(A)o(A.currentTime,180,.2,.12,'square',300)}
    else if(b.k=='orb'){bPsy(12);hurt()}
+   else if(b.k=='sign'){bPsy(22);hurt();skTxt='ŻÓŁTY ZNAK';skMsg=1.2}
    else if(b.k=='harp'){const bx=BOSS?BOSS.x:b.x,by=BOSS?BOSS.y:b.y,a=Math.atan2(by-p.y,bx-p.x);
     hurt();p.kx=Math.cos(a)*1050;p.ky=Math.sin(a)*1050;shake=M(shake,.3);
     skW.push({t:'line',x1:bx,y1:by,x2:p.x,y2:p.y,l:.3,m:.3});sfx.hit()}
@@ -3216,11 +3480,24 @@ function updBossSys(dt){
   if(R()<.6)fx.push({x:h[0],y:h[1],vx:(R()-.5)*220,vy:(R()-.5)*220,l:.25,c:R()<.5?'#ffe066':'#ffffff',s:1});
   if(bLas.tm<=0)bLas=null}}
 /* ===== RENDER: sygnalizacja i strefy (pod postaciami), pociski i kopie (nad), sprite'y bossów ===== */
-function drawBossTel(){
+/* [HASTUR] inny wymiar: oko w tle i dryfujący pył; rysowane pod ścianami, nad podłogą */
+function drawDim(){const X=CPX+WLW/2,Y=CPY+WLH/2,r=40+Math.sin(T*.7)*4;
+ ell(X,Y-14,r*1.9,r*.8,dp('#2a0a48',9));ell(X,Y-14,r*1.5,r*.6,dp('#4a0a70',10));
+ for(let i=0;i<10;i++){const a=i/10*PI*2+T*.3;ln(X,Y-14,X+Math.cos(a)*r*1.9,Y-14+Math.sin(a)*r*.8,dp('#7a1890',5))}
+ disc(X,Y-14,r*.42,'#ffd23a');disc(X,Y-14,r*.2,'#1a0010');rng(X,Y-14,r*.42,'#5a4410');
+ for(let i=0;i<60;i++)rc(CPX+((hs(i,1)*WLW+T*(8+hs(i,2)*22))%WLW),CPY+((hs(i,3)*WLH+T*5)%WLH),1,1,i%4?'#6a4aa8':'#e8d0ff')}
+function drawBossTel(){if(dim>0)drawDim();
  for(const h of bHaz){const X=h.x/3,Y=h.y/3,r=h.r/3,k=h.l/h.m;
   if(h.k=='fire'){disc(X,Y,M(1,r*(.55+k*.45)),dp(k>.5?'#ff8a1a':'#7a2a06',5+Math.round(k*7)));
    for(let i=0;i<2;i++)rc(X+(R()-.5)*r*1.5,Y+(R()-.5)*r*1.5,1,2,R()<.5?'#ffe066':'#ff3a1a')}
-  else if(h.k=='blast'){const rr=r*(1-k);rng(X,Y,rr,'#ffe066');rng(X,Y,M(1,rr-2),'#ff8a1a')}}
+  else if(h.k=='blast'){const rr=r*(1-k);rng(X,Y,rr,'#ffe066');rng(X,Y,M(1,rr-2),'#ff8a1a')}
+  /* [HASTUR] macka spod szaty: wysuwa się, faluje i cofa */
+  else if(h.k=='tent'){const L2=h.len/3*N(1,(1-k)*2.4),ca=Math.cos(h.a),sa=Math.sin(h.a);let px=X,py=Y;
+   for(let j=1;j<=8;j++){const t2=j/8,w=1+Math.round(2.5*(1-t2)),wv=Math.sin(t2*5.5+T*13)*4.5*t2,
+     nx=X+ca*L2*t2-sa*wv,ny=Y+sa*L2*t2+ca*wv;
+    for(let o2=-w;o2<=w;o2++)ln(px-sa*o2,py+ca*o2,nx-sa*o2,ny+ca*o2,o2==0?'#d9a21a':Math.abs(o2)==w?'#07050c':'#8a6a10');
+    px=nx;py=ny}
+   rc(px-1,py-1,3,3,(T*10|0)%2?'#ffd23a':'#fff6c8')}}
  for(const w of bTel){const k=w.l/(w.m||1),hot=k<.35,co=hot?((T*FQ(16)|0)%2?'#ffffff':'#ff2040'):dp('#ff2040',4+Math.round((1-k)*10));
   if(w.k=='line'){const x1=w.x/3,y1=w.y/3,cx=Math.cos(w.a),cy=Math.sin(w.a),h=ray(w.x,w.y,w.a,0),
     L=N(w.len,Math.hypot(h[0]-w.x,h[1]-w.y))/3,ww=M(2,w.w/3);
@@ -3237,6 +3514,9 @@ function drawBossFx(){
   else if(b.k=='harp'){if(BOSS)ln(BOSS.x/3,BOSS.y/3,X,Y,(T*12|0)%2?'#5a5a6a':'#8a8aa6');
    ln(X-ux*9,Y-uy*9,X,Y,'#c8ccd4');rc(X-1,Y-1,3,3,'#ff2040');rc(X,Y,1,1,'#ffffff')}
   else if(b.k=='gren'){rc(X-3,Y-3,7,7,'#000');rc(X-2,Y-2,5,5,(b.l*9|0)%2?'#ffe066':'#ff2040');rc(X-1,Y-4,2,1,'#ffffff')}
+  else if(b.k=='sign'){disc(X,Y,5,'#1a1206');rng(X,Y,5,'#ffd23a');/* [HASTUR] Żółty Znak: wirujący trójramienny symbol */
+   for(let i=0;i<3;i++){const a2=T*2.6+i*2.094;ln(X,Y,X+Math.cos(a2)*4,Y+Math.sin(a2)*4,'#ffd23a');rc(X+Math.cos(a2)*5-1,Y+Math.sin(a2)*5-1,2,2,'#fff6c8')}
+   rc(X,Y,1,1,'#ffffff')}
   else if(b.k=='mim'||b.k=='sg')rc(X-1,Y-1,2,2,'#ffee66');
   else if(b.k=='mimc'){ln(X-ux*6,Y-uy*6,X,Y,'#0d4a16');rc(X-1,Y-1,2,2,'#39ff14');rc(X,Y,1,1,'#ffffff')}
   else{disc(X,Y,3,'#000');rc(X-1,Y-1,3,3,'#ffe066');rc(X,Y,1,1,'#ffffff')}}
@@ -3252,7 +3532,7 @@ function drawBoss(B){const X=B.x/3,Y=B.y/3,C=BCOL[B.ty],r=B.r/3,a=B.fa||0;
  haloD(X,Y,r+4,C.a,4);disc(X+2,Y+3,r,'#000');
  if(B.inv>0){ell(X,Y+2,M(1,r*(.4+B.inv*.5)),M(1,r*.4),C.b);
   for(let i=0;i<5;i++)rc(X+(R()-.5)*r*2,Y+(R()-.5)*r,1,1,R()<.5?C.a:C.c);return}
- if(B.ty==0)dB1(B,X,Y,r,a,C);else if(B.ty==1)dB2(B,X,Y,r,a,C);else if(B.ty==2)dB3(B,X,Y,r,a,C);else if(B.ty==3)dB4(B,X,Y,r,a,C);else dB5(B,X,Y,r,a,C);
+ ([dB1,dB2,dB3,dB4,dB5,dB6,dBCth][B.ty]||dB5)(B,X,Y,r,a,C);
  if(B.flash>0&&(T*40|0)%2)disc(X,Y,r+1,'#ffffff');
  if(B.stn>0)tx('!',X,Y-r-11,(T*FQ(10)|0)%2?'#ffe066':'#ff2040',8,1,'#000')}
 /* NEVERSPELL: szczupła sylwetka w kapturze, wizjer z przewijanym kodem, rwące się pasy glitcha, anteny */
@@ -3310,6 +3590,57 @@ function dB5(B,X,Y,r,a,C){ell(X,Y,r*.8,r,'#1a1424');
  const hx=X+Math.cos(a)*r*.35,hy=Y+Math.sin(a)*r*.35;disc(hx,hy,2,'#f6e6da');
  rc(hx-1,hy-1,3,1,(T*7|0)%2?C.a:'#ff2040');
  for(let i=0;i<3;i++){const an=T*3+i*2.1;rc(X+Math.cos(an)*(r+3),Y+Math.sin(an)*(r+3),1,1,C.c)}}
+/* [HASTUR] głowa CTHULHU z góry: skrzydła z tyłu, macki pyska z przodu, świecące oczy.
+   Używana dwa razy: jako wierzchowiec pod Królem w Żółci (faza 2) i jako osobny przeciwnik (faza 3). */
+function dCth(X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co];
+ for(const sg of[-1,1]){const w0=L(-r*.1,sg*r*.25),w1=L(-r*.35,sg*r*.55),
+   w2=L(-r*1.45,sg*(r*1.45+Math.sin(T*1.4+sg)*3)),w3=L(-r*1.05,sg*r*.28);
+  poly([w0,w1,w2,w3],'#1e3a2e');ln(...w1,...w2,C.b);ln(...w2,...w3,C.a)}
+ disc(X,Y,r,'#07050c');disc(X,Y,r-1,'#1e3a2e');ell(X,Y,r*.82,r*.92,'#2a5a42');
+ for(let i=0;i<7;i++){const o2=(i-3)*.23,b0=L(r*.5,o2*r*.8);let px=b0[0],py=b0[1];
+  for(let j=1;j<=4;j++){const t2=j/4,q=L(r*(.5+t2*.9),o2*r*.8+Math.sin(T*3+i*1.3+j*.7)*r*.14*t2);
+   ln(px,py,q[0],q[1],j>2?'#2a5a42':C.a);px=q[0];py=q[1]}
+  rc(px-1,py-1,2,2,'#1e3a2e')}
+ for(const sg of[-1,1]){const e=L(r*.4,sg*r*.4);disc(e[0],e[1],M(1,r*.17),'#0a1a12');
+  rc(e[0]-1,e[1]-1,2,2,(T*4|0)%3?C.c:'#ffe066')}
+ for(let i=0;i<5;i++){const t2=i/5*PI*2+T*.25;ln(X,Y,...L(Math.cos(t2)*r*.75,Math.sin(t2)*r*.75),'#16281f')}}
+/* [HASTUR] CYBERHASTUR z góry: klin kaptura skierowany do przodu, postrzępiona żółta szata przesunięta
+   do tyłu, strzępy ciągnące się za nim, blada maska z Żółtym Znakiem i macki wychodzące spod rąbka. */
+function dB6(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co],
+  rr=B.mnt?r*.52:r,cb=-rr*.22;/* cb: środek szaty cofnięty względem kaptura */
+ if(B.mnt)dCth(X,Y,r*1.05,a,BCOL[6]);/* w 2. fazie siedzi na głowie Cthulhu */
+ /* macki spod rąbka: wychodzą na boki i do tyłu, nie zasłaniają kaptura */
+ for(let i=0;i<7;i++){const ba=.9+i/6*4.5+Math.sin(T*.6+i)*.1,ph=T*2.2+i*.9;
+  let px=X+Math.cos(ba)*rr*.5+co*cb,py=Y+Math.sin(ba)*rr*.5+si*cb;
+  for(let j=1;j<=5;j++){const t2=j/5,an=ba+Math.sin(ph+j*.6)*.5,
+    ex=X+co*cb+Math.cos(an)*rr*(.5+t2*1.25),ey=Y+si*cb+Math.sin(an)*rr*(.5+t2*1.25);
+   ln(px,py,ex,ey,j>3?'#8a6a10':'#c8a01a');px=ex;py=ey}
+  rc(px-1,py-1,2,2,'#ffd23a')}
+ /* strzępy płaszcza wleczone z tyłu */
+ for(const sg of[-1,0,1]){const fl=Math.sin(T*2.4+sg*1.3)*.22;
+  poly([L(cb,sg*rr*.45),L(cb-rr*(1.15+(sg?0:.25)),sg*rr*.8+fl*rr),L(cb-rr*.75,sg*rr*.1)],'#8a6a10')}
+ /* szata: dwa postrzępione wielokąty (kontur + wypełnienie), szersze z tyłu */
+ const P=[],P2=[];for(let i=0;i<14;i++){const t2=i/14*PI*2,jg=(i%2?.8:1)+Math.sin(T*2+i*1.3)*.06,
+   wd=.78+.34*(1-Math.cos(t2))/2;/* promień rośnie ku tyłowi */
+  P.push(L(cb+Math.cos(t2)*rr*jg*wd*1.15,Math.sin(t2)*rr*jg*wd*1.12));
+  P2.push(L(cb+Math.cos(t2)*rr*jg*wd,Math.sin(t2)*rr*jg*wd))}
+ poly(P,'#07050c');poly(P2,'#d9a21a');
+ for(let i=0;i<6;i++){const t2=i/6*PI*2+T*.2,e=L(cb+Math.cos(t2)*rr*.8,Math.sin(t2)*rr*.8);ln(...L(cb,0),e[0],e[1],'#8a6a10')}
+ /* kaptur: klin do przodu, ciemny otwór i blada maska */
+ const HD=[L(rr*1.3,0),L(rr*.25,-rr*.78),L(cb-rr*.1,-rr*.34),L(cb-rr*.1,rr*.34),L(rr*.25,rr*.78)];
+ poly(HD,'#07050c');poly(HD.map(([x,y])=>[X+(x-X)*.88,Y+(y-Y)*.88]),'#c8921a');
+ const hd=L(rr*.5,0);ell(hd[0],hd[1],M(2,rr*.42),M(2,rr*.46),'#5a4410');ell(hd[0],hd[1],M(1,rr*.33),M(1,rr*.38),'#140e04');
+ const mk=L(rr*.55,0);ell(mk[0],mk[1],M(1,rr*.25),M(1,rr*.31),'#efe6d2');
+ for(const sg of[-1,1]){const e=L(rr*.62,sg*rr*.12);rc(e[0]-1,e[1]-1,2,2,'#3a2a10')}
+ /* Żółty Znak na masce */
+ const sg2=L(rr*.52,0);for(let i=0;i<3;i++){const a2=T*1.6+i*2.094;
+  ln(sg2[0],sg2[1],sg2[0]+Math.cos(a2)*rr*.22,sg2[1]+Math.sin(a2)*rr*.22,(T*3|0)%2?C.a:'#8a6a10')}
+ rc(sg2[0],sg2[1],1,1,C.c);
+ if(B.f3)for(let i=0;i<5;i++){const an=R()*7,dd=R()*rr*1.7;rc(X+Math.cos(an)*dd,Y+Math.sin(an)*dd,1,1,R()<.5?C.a:'#ffffff')}}
+/* [HASTUR] CTHULHU jako osobny przeciwnik (3. faza) */
+function dBCth(B,X,Y,r,a,C){dCth(X,Y,r,a,C);
+ if(B.st=='eye'||B.st=='eyew'){const e=[X+Math.cos(a)*r*.32,Y+Math.sin(a)*r*.32];
+  disc(e[0],e[1],3,(T*12|0)%2?'#ffe066':'#ff2040');rng(e[0],e[1],5,C.c)}}
 /* pasek HP bossa: proporcje jak w soulslike (cienki, szeroki, bez liczb, nazwa drobnym fontem,
    ubytek "dogania" aktualne HP), ale wykończenie 2270: neonowa krawędź w kolorze bossa, przesuwający się skan i podziałka co 1/4 */
 function bossHUD(){const B=BOSS;if(!B||B.dead||sc!='play')return;
