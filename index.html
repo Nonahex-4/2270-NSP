@@ -4143,8 +4143,8 @@ reset();sc='title';requestAnimationFrame(loop);
 const MPLIBS=['https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'],
  MPAB='0123456789',MPD=['','NORMALNA','TRUDNA','SUPER TRUDNA'],MPDS=[1,1,1.3,1.65],MPFX=936,MPFY=750;
 /* [FF] friendly fire zawsze wyłączony: cudze pociski są tylko obrazem (MP.vb), nie ranią; pod przyszły duel: flaga ff */
-const mpNew=()=>({chat:[],bub:{},typ:null,mode:0,kq:[],ff:0,byP:{},stc:{},conn2:null,dd:new Set(),on:0,host:0,id:0,peer:null,conn:null,cons:{},pl:{},ph:'',bty:0,dif:1,st:0,ev:[],ob:[],vb:[],pd:[],dq:{},seen:new Set(),nid:0,dead:0,lh:-9,endT:0,win:0,sw:null,hph:'lobby',H:null});
-let MP=mpNew(),mpRow=0,mpNick=(()=>{try{return localStorage.getItem('fh_nick')||''}catch(e){return''}})(),mpCode='',mpMsg='',mpChr=CHR,mpBusy=0;
+const mpNew=()=>({emo:{},pgs:[],ban:new Set(),gone:{},cd:0,rd:0,mkq:[],efq:[],mprev:null,fol:null,pw:'',mq:null,chat:[],bub:{},typ:null,mode:0,kq:[],ff:0,byP:{},stc:{},conn2:null,dd:new Set(),on:0,host:0,id:0,peer:null,conn:null,cons:{},pl:{},ph:'',bty:0,dif:1,st:0,ev:[],ob:[],vb:[],pd:[],dq:{},seen:new Set(),nid:0,dead:0,lh:-9,endT:0,win:0,sw:null,hph:'lobby',H:null});
+let mpPw='',MP=mpNew(),mpRow=0,mpNick=(()=>{try{return localStorage.getItem('fh_nick')||''}catch(e){return''}})(),mpCode='',mpMsg='',mpChr=CHR,mpBusy=0;
 MI.splice(1,0,'GRA WIELOOSOBOWA');MALT.splice(1,0,'WSPÓLNA KREW');/* menu: GRAJ SAM, GRA WIELOOSOBOWA, OPCJE, O GRZE */
 /* --- PAŁAC 2270 (lobby): sala 32x22 komórek, cztery filary, wejście od dołu; schody, fontanna i dekor rysuje mpPalace() --- */
 {const G=[];for(let r=0;r<MGH;r++){let s='';for(let c=0;c<MGW;c++){const In=(c>=8&&c<=39&&r>=5&&r<=26)||(r>=27&&r<=28&&c>=22&&c<=25),O=(c==10||c==11||c==36||c==37)&&(r==13||r==14||r==21||r==22);s+=!In?'#':O?'O':r==24&&c==23?'P':'.'}G.push(s)}
@@ -4157,12 +4157,15 @@ function mpLib(cb,i=0){if(window.Peer)return cb();if(i>=MPLIBS.length){mpMsg='BR
 const mpOpt=()=>Object.assign({debug:0},window.MPOPT||{}),mpPid=c=>'nsp2270-'+c.toLowerCase();
 function mpErr(e){const t=e&&e.type;mpMsg=t=='peer-unavailable'?'NIE MA POKOJU O TYM KODZIE':t=='network'||t=='server-error'||t=='socket-error'?'BŁĄD SERWERA POŁĄCZEŃ':t=='browser-incompatible'?'PRZEGLĄDARKA BEZ WEBRTC':'BŁĄD POŁĄCZENIA: '+(t||'?').toUpperCase();mpBusy=0;if(MP.on)mpLeave(mpMsg);else{try{MP.peer&&MP.peer.destroy()}catch(x){}MP=mpNew()}}
 function mpHost(){if(mpBusy)return;mpBusy=1;mpMsg='TWORZENIE POKOJU...';mpLib(()=>{const code=Array.from({length:4},()=>MPAB[R()*MPAB.length|0]).join(''),pe=new Peer(mpPid(code),mpOpt());MP.peer=pe;
- pe.on('open',()=>{MP.code=code;MP.host=1;MP.id=0;mpEnter(mpChr<0?CHR:mpChr);MP.spec=mpChr<0});
+ pe.on('open',()=>{MP.code=code;MP.host=1;MP.id=0;MP.pw=mpPw;mpEnter(mpChr<0?CHR:mpChr);MP.spec=mpChr<0});
  pe.on('error',e=>{if(e.type=='unavailable-id'){try{pe.destroy()}catch(x){}mpBusy=0;mpHost()}else if(MP.on&&e.type=='peer-unavailable')return;else mpErr(e)});
- pe.on('connection',c=>{if(c.metadata&&c.metadata.st){MP.stc[c.peer]=c;c.on('data',d=>{const mc=MP.byP[c.peer];if(mc)mpHData(mc,d)});return}/* [LAG] drugi kanał: stan bez kolejkowania */c.on('data',d=>mpHData(c,d));c.on('close',()=>mpGone(c));c.on('error',()=>mpGone(c))})})}
-function mpJoin(){if(mpBusy)return;if(mpCode.length<4){mpMsg='WPISZ 4 CYFRY KODU';return}mpBusy=1;mpMsg='ŁĄCZENIE Z NSP-'+mpCode+'...';mpLib(()=>{const pe=new Peer(mpOpt());MP.peer=pe;pe.on('error',mpErr);
- pe.on('open',()=>{const c=pe.connect(mpPid(mpCode),{serialization:'json',reliable:true});MP.conn=c;const to=setTimeout(()=>{if(!MP.on)mpErr({type:'peer-unavailable'})},12000);
-  c.on('open',()=>{c.send({t:'hi',n:mpNick,c:mpChr});const c2=pe.connect(mpPid(mpCode),{serialization:'json',reliable:false,label:'st',metadata:{st:1}});MP.conn2=c2;c2.on('data',d=>{if(MP.on)mpCData(d)})});c.on('data',d=>{clearTimeout(to);mpCData(d)});c.on('close',()=>{if(MP.on)mpLeave('HOST ZAMKNĄŁ POKÓJ')})})})}
+ mpHP(pe)})}
+function mpHP(pe){pe.on('connection',c=>{if(c.metadata&&c.metadata.st){MP.stc[c.peer]=c;c.on('data',d=>{const mc=MP.byP[c.peer];if(mc)mpHData(mc,d)});return}/* [LAG] drugi kanał: stan bez kolejkowania */c.on('data',d=>mpHData(c,d));c.on('close',()=>mpGone(c));c.on('error',()=>mpGone(c))})}
+function mpJoin(){if(mpBusy)return;if(mpCode.length<4){mpMsg='WPISZ 4 CYFRY KODU';return}mpBusy=1;mpMsg='ŁĄCZENIE Z NSP-'+mpCode+'...';mpLib(()=>mpCon(mpCode,mpErr))}
+function mpCon(code,fail){let done=0;const F=e=>{if(done)return;done=1;fail(e)},pe=new Peer(mpOpt());MP.peer=pe;pe.on('error',F);
+ pe.on('open',()=>{const c=pe.connect(mpPid(code),{serialization:'json',reliable:true});MP.conn=c;const to=setTimeout(()=>{if(!c.ok)F({type:'peer-unavailable'})},12000);
+  c.on('open',()=>{c.send({t:'hi',n:mpNick,c:MP.on?(MP.spec?-1:CHR):mpChr,pw:MP.on?MP.pw:mpPw,tok:MPTOK});const c2=pe.connect(mpPid(code),{serialization:'json',reliable:false,label:'st',metadata:{st:1}});MP.conn2=c2;c2.on('data',d=>{if(MP.on)mpCData(d)})});
+  c.on('data',d=>{c.ok=1;done=1;clearTimeout(to);mpCData(d)});c.on('close',()=>{if(MP.on&&MP.conn===c&&!MP.bye)mpDrop()})})}
 function mpSend(id,o,fast){const m=id==null?MP.conn:MP.cons[id],f2=fast&&(id==null?MP.conn2:m&&MP.stc[m.peer]),c=f2&&f2.open?f2:m;if(c&&c.open)try{c.send(o)}catch(e){}}
 function mpAllSend(o,fast){for(const id in MP.cons)mpSend(id,o,fast)}
 /* [LAG] bufor interpolacji: pozycje z czasem nadawcy, rysowane 100 ms wstecz (płynnie mimo nierównych pakietów), krótka ekstrapolacja przy przerwie */
@@ -4177,13 +4180,15 @@ function mpHData(c,d){if(d.t=='hi'){if(Object.keys(MP.pl).length>=9){/* [POKÓJ]
   MP.pl[id]={id,nick:n,chr:ch,x:p.x,y:p.y,tx:p.x,ty:p.y,a:0,ma:0,sp:0,sh:3,br:0,dt:0,iv:0,kx:0,ky:0,vx:0,vy:0,stn:0,ph:'lobby',dead:0,nb:[],pc:0,cx:0,cy:0};c.mid=id;MP.cons[id]=c;MP.byP[c.peer]=c;
   c.send({t:'wel',id,c:ch,ph:MP.ph,code:MP.code});skTxt=n+' DOŁĄCZA';skMsg=2;return}
  const G=MP.pl[c.mid];if(!G)return;
- if(d.t=='s'){mpSm(G,d.ts,d.x,d.y);G.e=d.e;G.u=d.u||0;G.sa=d.sa||0;mpFxIn(G,d.e,d.ch);G.tx=d.x;G.ty=d.y;G.a=d.a;G.ma=d.ma;G.sp=d.sp;G.sh=d.sh;G.br=d.br;G.dead=d.d;G.wp=d.w;G.ph=d.ph;if(d.b)G.nb.push(...d.b);
+ if(d.t=='s'){mpSm(G,d.ts,d.x,d.y);G.rd=d.rd|0;G.e=d.e;G.u=d.u||0;G.sa=d.sa||0;mpFxIn(G,d.e,d.ch);G.tx=d.x;G.ty=d.y;G.a=d.a;G.ma=d.ma;G.sp=d.sp;G.sh=d.sh;G.br=d.br;G.dead=d.d;G.wp=d.w;G.ph=d.ph;if(d.b)G.nb.push(...d.b);
   if(d.kl&&MP.ph=='fight')for(const id of d.kl){const e=en.find(q=>!q.bs&&!q.dead&&q.id==id);if(e)kill(e,1)}
   if(d.nx)mpNext(d.nx);
-  if(d.dm&&MP.ph=='fight')for(const id in d.dm){const B=en.find(e=>e.bs&&!e.dead&&e.id==id);if(B&&B.inv<=0){B.hp-=d.dm[id];B.flash=.12;if(B.hp<=0)bossDie(B)}}}
+  if(d.dm&&MP.ph=='fight')for(const id in d.dm){const B=en.find(e=>!e.dead&&e.id==id);if(!B)continue;if(!B.bs){B.hp-=d.dm[id];B.hT=.1;if(B.hp<=0)kill(B,1);continue}if(B.inv<=0){B.hp-=d.dm[id];B.flash=.12;if(B.hp<=0)bossDie(B)}}
+  if(d.mk&&MP.ph=='fight')for(const id of d.mk){const q=bMin.find(q=>q.id==id);if(q)minKill(q)}
+  if(d.ef&&MP.ph=='fight')for(const[id,k2,v]of d.ef){const e=en.find(q=>q.id==id&&!q.dead&&!q.bs);if(!e)continue;if(k2=='dz'){if(!(e.dz>0))dzSet(e);e.dz=M(e.dz||0,v)}else if(k2=='mc'){e.mindControlled=true;e.mc=M(e.mc||0,v);e.cd=.2}}}
  else if(d.t=='nx')mpNext(d.s);else if(d.t=='ch'){const t=String(d.s||'').toUpperCase().split('').filter(q=>MPCH.test(q)).join('').trim().slice(0,48);if(t){mpSay(G.id,G.nick,t,G.chr);mpAllSend({t:'ch',id:G.id,n:G.nick,s:t,c:G.chr})}}else if(d.t=='chr'&&MP.ph=='lobby'&&G.chr>=0)G.chr=mpFree(G.chr,G.id);else if(d.t=='rv')mpRv(d.id)}
 function mpCData(d){if(d.t=='wel'){MP.id=d.id;MP.code=d.code;MP.host=0;mpEnter(d.c<0?CHR:d.c);MP.spec=d.c<0;MP.hph=d.ph}
- else if(d.t=='full'){mpMsg='POKÓJ PEŁNY (MAKS. 4 GRACZY)';mpBusy=0;try{MP.peer.destroy()}catch(e){}MP=mpNew()}
+ else if(d.t=='full'){mpMsg='POKÓJ PEŁNY (10 OSÓB)';mpBusy=0;try{MP.peer.destroy()}catch(e){}MP=mpNew()}
  else if(!MP.on)return;else if(d.t=='S')mpApply(d);else if(d.t=='go'){MP.bty=d.ty;MP.dif=d.dif;MP.mode=d.mode|0;mpFight(d.ty)}else if(d.t=='end')mpEnd(d.w)
  else if(d.t=='ch')mpSay(d.id,d.n,d.s,d.c);else if(d.t=='hurt')hurt();else if(d.t=='rez')mpRez();else if(d.t=='kb'){if(p.dt<=0&&p.iv<=0){p.kx=Math.cos(d.a)*d.v;p.ky=Math.sin(d.a)*d.v}}else if(d.t=='psy')ps=N(200,ps+d.v)}
 /* --- przebieg: lobby, walka, koniec --- */
@@ -4210,7 +4215,7 @@ function mpNear(B){let b=null,bd=1e9;const c=[[0,p]];for(const G of mpAll())c.pu
 /* --- stan: host -> wszyscy (20/s), gracz -> host (20/s) --- */
 const mpR=v=>typeof v=='number'?Math.round(v*100)/100:v;
 function mpSer(o){if(!o.id)o.id=++MP.nid;const r={};for(const k in o){if(k[0]=='_')continue;const v=o[k],t=typeof v;if(t=='number')r[k]=mpR(v);else if(t=='string'||t=='boolean')r[k]=v;else if(Array.isArray(v)&&v.length<40&&v.every(q=>typeof q=='number'||Array.isArray(q)))r[k]=v}return r}
-const mpMe=()=>({c2:0,u:mpR(uzS),sa:mpR(sAim),e:mpFxOut(),ch:mpR(p.ch||0),ts:performance.now(),id:MP.id,n:mpNick,c:MP.spec?-1:CHR,x:mpR(p.x),y:mpR(p.y),a:mpR(p.a),ma:mpR(p.ma||0),sp:mpR(p.sp||0),sh:mpR(p.sh),br:p.br,d:MP.dead,w:wp,ph:MP.ph});
+const mpMe=()=>({c2:0,u:mpR(uzS),sa:mpR(sAim),e:mpFxOut(),ch:mpR(p.ch||0),ts:performance.now(),id:MP.id,n:mpNick,c:MP.spec?-1:CHR,x:mpR(p.x),y:mpR(p.y),a:mpR(p.a),ma:mpR(p.ma||0),sp:mpR(p.sp||0),sh:mpR(p.sh),br:p.br,d:MP.dead,w:wp,ph:MP.ph,rd:MP.host?1:MP.rd|0});
 /* [EFEKTY BRONI] stan własnych efektów (opar cyberszluga, rakiety, kod, fale/łuki/promienie, czary) wysyłany 20/s; u innych tylko obraz, bez obrażeń */
 function mpS2(o){const r={};for(const k in o){const v=o[k],t=typeof v;if(t=='number')r[k]=mpR(v);else if(t=='string'||t=='boolean')r[k]=v;else if(Array.isArray(v)&&v.length<40&&v.every(q=>typeof q=='number'||Array.isArray(q)))r[k]=k=='tr'?v.slice(-8):v}return r}
 function mpFxOut(){if(!vap.length&&!rk.length&&!kdp.length&&!skW.length&&!skP.length)return null;const c=a=>a.slice(-24).map(mpS2);return{v:c(vap),r:c(rk),k:c(kdp),w:c(skW),s:c(skP)}}
@@ -4221,23 +4226,23 @@ function mpFxAdv(G,dt){const F=G.fx;if(!F)return;const mv=o=>{if(o.vx!=null){o.x
  if(G.ch>0&&!G.dead&&R()<.6){const a=G.a||0;F.f.push({x:G.x+Math.cos(a)*9+(R()-.5)*6,y:G.y+Math.sin(a)*9+(R()-.5)*6,vx:(R()-.5)*20,vy:-10-R()*20,l:.4+R()*.4,c:R()<.5?'#f0f0f8':'#b8b8c8',s:1})}
  for(const k2 of['v','r','k','w','s','f'])F[k2]=F[k2].filter(o=>o.l==null||o.l>0)}
 function mpSnap(){const me=mpMe();me.b=MP.ob;MP.ob=[];const S={t:'S',ts:me.ts,mode:MP.mode,ph:MP.ph,bty:MP.bty,dif:MP.dif,pl:[me],ev:MP.ev};MP.ev=[];
- for(const G of mpAll()){S.pl.push({u:G.u||0,sa:G.sa||0,e:G.e||null,ch:G.ch||0,id:G.id,n:G.nick,c:G.chr,x:mpR(G.x),y:mpR(G.y),a:G.a,ma:G.ma,sp:G.sp,sh:G.sh,br:G.br,d:G.dead,w:G.wp,ph:G.ph,b:G.nb});G.nb=[]}
+ for(const G of mpAll()){S.pl.push({u:G.u||0,sa:G.sa||0,e:G.e||null,ch:G.ch||0,id:G.id,n:G.nick,c:G.chr,x:mpR(G.x),y:mpR(G.y),a:G.a,ma:G.ma,sp:G.sp,sh:G.sh,br:G.br,d:G.dead,w:G.wp,ph:G.ph,b:G.nb,rd:G.rd|0});G.nb=[]}
  if(MP.ph=='fight'){S.en=en.filter(e=>!e.dead).map(mpSer);S.eb=bl.filter(b=>b.t=='e'&&b.l>0).map(mpSer);S.stg=stg;S.bp=bPr.map(mpSer);S.bt=bTel.map(mpSer);S.bh=bHaz.map(mpSer);S.bm=bMin.map(mpSer);S.bl=bLas?mpSer(bLas):null;S.cf=mpR(ctrlFlip);S.ab=mpR(abrT);S.dim=dim;S.bid=BOSS&&BOSS.id}
  mpAllSend(S,1)}
-function mpState(){const s=mpMe();s.t='s';s.b=MP.ob;MP.ob=[];if(Object.keys(MP.dq).length){s.dm=MP.dq;MP.dq={}}if(MP.kq.length){s.kl=MP.kq;MP.kq=[]}mpSend(null,s,1)}
+function mpState(){const s=mpMe();s.t='s';s.b=MP.ob;MP.ob=[];if(Object.keys(MP.dq).length){s.dm=MP.dq;MP.dq={}}if(MP.kq.length){s.kl=MP.kq;MP.kq=[]}if(MP.mkq.length){s.mk=MP.mkq;MP.mkq=[]}if(MP.efq.length){s.ef=MP.efq;MP.efq=[]}mpSend(null,s,1)}
 /* scalanie tablic hosta z lokalnymi: obiekt usunięty lokalnie (trafił mnie / ściana) nie wraca; lokalne liczniki trafień zostają */
 function mpMerge(L,I,nw){const mp=new Map();for(const o of L)if(o.id)mp.set(o.id,o);const out=[];
  for(const o of I){const l=mp.get(o.id);if(l){const K={x:l.x,y:l.y,l:l.l,hit:l.hit,cd:l.cd,done:l.done};Object.assign(l,o);for(const q in K)if(K[q]!=null)l[q]=K[q];out.push(l)}/* [LAG] istniejące lecą lokalnie, bez cofania do starszej pozycji hosta */
   else if(!MP.seen.has(o.id)){MP.seen.add(o.id);if(o.vx!=null){o.x+=o.vx*.05;o.y+=o.vy*.05}if(o.l!=null)o.l-=.05;out.push(o);if(nw)nw(o)}}return out}
 function mpApply(S){const ids=new Set();
  for(const q of S.pl){if(q.id==MP.id){MP.spec=q.c<0;if(q.c>=0&&q.c!=CHR)CHR=q.c;continue}ids.add(q.id);const G=MP.pl[q.id]||(MP.pl[q.id]={id:q.id,x:q.x,y:q.y,dt:0,iv:0});if(q.id===0)mpSm(G,S.ts,q.x,q.y);else mpSm(G,q.ts||S.ts,q.x,q.y);
-  Object.assign(G,{u:q.u||0,sa:q.sa||0,nick:q.n,chr:q.c,tx:q.x,ty:q.y,a:q.a,ma:q.ma,sp:q.sp,sh:q.sh,br:q.br,dead:q.d,wp:q.w,ph:q.ph});mpFxIn(G,q.e,q.ch);if(q.b&&q.ph==MP.ph)MP.vb.push(...q.b)}
+  Object.assign(G,{u:q.u||0,sa:q.sa||0,nick:q.n,chr:q.c,tx:q.x,ty:q.y,a:q.a,ma:q.ma,sp:q.sp,sh:q.sh,br:q.br,dead:q.d,wp:q.w,ph:q.ph,rd:q.rd|0});mpFxIn(G,q.e,q.ch);if(q.b&&q.ph==MP.ph)MP.vb.push(...q.b)}
  for(const id in MP.pl)if(!ids.has(+id))delete MP.pl[id];
  MP.bty=S.bty;MP.dif=S.dif;MP.hph=S.ph;MP.mode=S.mode|0;
  if(S.en&&MP.ph=='fight'&&S.stg!=null&&S.stg!=stg)mpGoRoom(S.stg);/* host zmienił pokój: teleport na swój punkt */
  if(S.en&&MP.ph=='fight'){if(S.eb){const E=bl.filter(b=>b.t=='e');bl=bl.filter(b=>b.t!='e').concat(mpMerge(E,S.eb))}const L=new Map();for(const e of en)if(e.id)L.set(e.id,e);MP.pd=MP.pd.filter(q=>T-q.t<.4);
   en=S.en.filter(o=>!MP.dd.has(o.id)).map(o=>{let l=L.get(o.id);if(l){const x=l.x,y=l.y,f2=l.f2;Object.assign(l,o);l.x=x;l.y=y;if(!f2&&o.f2){skTxt=BOSSN[o.ty]+': FAZA 2';skMsg=2.2;shake=M(shake,.6)}}else l=o;
-   mpSm(l,S.ts,o.x,o.y);for(const q of MP.pd)if(q.id==o.id)l.hp-=q.d;l._h=l.hp;return l});
+   l._st={mc:o.mc||0,dz:o.dz||0};mpSm(l,S.ts,o.x,o.y);for(const q of MP.pd)if(q.id==o.id)l.hp-=q.d;l._h=l.hp;return l});
   BOSS=en.find(e=>e.bs&&e.id==S.bid)||en.find(e=>e.bs)||null;
   bPr=mpMerge(bPr,S.bp);bTel=mpMerge(bTel,S.bt);bMin=mpMerge(bMin,S.bm);
   bHaz=mpMerge(bHaz,S.bh,h=>{if(h.k=='blast'&&Math.hypot(p.x-h.x,p.y-h.y)<h.r+8)hurt()});
@@ -4268,7 +4273,7 @@ bKb=function(a,v){if(MP.sw){mpSend(MP.sw.id,{t:'kb',a,v});return}_mpKb(a,v)};
 hasturDim=function(B){_mpHd(B);if(MP.on&&MP.host){MP.ev.push({k:'dim'});if(MP.sw)MP.dtp=1}};
 /* gracze: sprite postaci (podmiana p/CHR), nick nad głową, smugi cudzych pocisków */
 function mpBub(o,id){const b=MP.bub[id];if(!b||T-b.t>5)return;const L0=LANG;LANG='pl';const X=o.x/3,Y=o.y/3-27,w=b.s.length*6+4;dfill('#05030a',.75,Math.round(X-w/2),Y-2,w,10);rc(Math.round(X-w/2),Y+8,w,1,'#ff2fd0');tx(b.s,X,Y,'#ffffff',8,1,null);LANG=L0}
-function mpTag(o,n,c,d){tx(n,o.x/3,o.y/3-17,d?'#6a5a8a':CC[c],8,1,'#000')}
+function mpTag(o,n,c,d){const L0=LANG;LANG='pl';tx(n,o.x/3,o.y/3-17,d?'#6a5a8a':CC[c],8,1,'#000');LANG=L0}
 function mpBody(o,n,c){const X=o.x/3,Y=o.y/3;ln(X-4,Y-4,X+4,Y+4,'#ff2040');ln(X+4,Y-4,X-4,Y+4,'#ff2040');rng(X,Y,7,'#7a0010',10);tx(n,X,Y-15,'#8a6a9a',8,1,'#000')}
 /* [DUCH] obserwator: półprzezroczysty płomyk z oczami + nick */
 function mpWisp(o,n,st){const X=o.x/3,Y=o.y/3+(st?0:Math.sin(T*3+o.x)*1.5);disc(X,Y,4,dp('#9ad8ff',st?16:6));disc(X,Y+3,3,dp('#9ad8ff',st?10:4));rc(X-2,Y-1,1,2,'#ffffff');rc(X+1,Y-1,1,2,'#ffffff');if(n)tx(n+' · DUCH',X,Y-13,'#9ad8ff',8,1,'#000')}
@@ -4312,14 +4317,14 @@ bossMark=function(){_mpBm();if(MP.on&&MP.ph=='lobby')mpPalace()};
 /* --- HUD multiplayera (mała warstwa) --- */
 function mpBars(X,Y,sh,br,d){for(let i=0;i<3;i++){const fw=Math.round(8*N(1,M(0,sh-i)));rc(X+i*10-1,Y-1,10,4,'#000');rc(X+i*10,Y,fw,2,d?'#4a3a5a':br?'#ff2020':'#19d4dc')}}
 hudSmall=function(){_mpHud();if(!MP.on)return;const MX=HW>>1,L=[{nick:mpNick,chr:MP.spec?-1:CHR,sh:p.sh,br:p.br,dead:MP.dead}].concat(mpAll());
- L.forEach((G,i)=>{const y=5+i*11;if(G.chr<0){tx(G.nick+' (DUCH)',HW-6,y,'#9ad8ff',8,2,'#000');return}tx(G.nick,HW-38,y,G.dead?'#6a5a8a':CC[G.chr],8,2,'#000');mpBars(HW-34,y+2,G.sh,G.br,G.dead)});
- if(MP.ph=='lobby'){const Y=HH-96,w=250;dfill('#1a0010',.78,MX-w/2,Y-10,w,64);rc(MX-w/2,Y-10,w,1,'#ff2fd0');rc(MX-w/2,Y+53,w,1,'#ff2fd0');tx('TRYB: '+(MP.mode?'POKOJE Z BOSSEM (4+1)':'BOSSY')+(MP.host?'  [Y]':''),MX,Y-6,'#ffe066',8,1,'#000');
-  tx('POKÓJ NSP-'+MP.code+' · GRACZE '+(L.length)+'/10',MX,Y+4,'#ffffff',8,1,'#000');
+ mpFrames();
+ if(MP.ph=='lobby'){const Y=HH-106,w=262;dfill('#1a0010',.78,MX-w/2,Y-10,w,74);rc(MX-w/2,Y-10,w,1,'#ff2fd0');rc(MX-w/2,Y+63,w,1,'#ff2fd0');tx('TRYB: '+(MP.mode?'POKOJE Z BOSSEM (4+1)':'BOSSY')+(MP.host?'  [Y]':''),MX,Y-6,'#ffe066',8,1,'#000');
+  tx((LANG=='en'?'ROOM NSP-'+MP.code+(MP.pw?' · PASSWORD':'')+' · PEOPLE ':'POKÓJ NSP-'+MP.code+(MP.pw?' · HASŁO':'')+' · OSOBY ')+(L.length)+'/10',MX,Y+4,'#ffffff',8,1,'#000');
   tx('BOSS: '+BOSSN[MP.bty]+(MP.host?'  [E]':''),MX,Y+14,'#ff2fd0',8,1,'#000');
   tx('TRUDNOŚĆ: '+MP.dif+' '+MPD[MP.dif]+(MP.host?'  [T]':''),MX,Y+24,MP.dif==3?'#ff2040':MP.dif==2?'#ffe066':'#00ff88',8,1,'#000');
-  tx(MP.host?'O START':MP.hph=='fight'?'WALKA W TOKU · CZEKAJ':'CZEKAJ NA START HOSTA',MX,Y+34,(T*3|0)%2?'#ffffff':'#00e5ff',8,1,'#000');
-  tx('C POSTAĆ · ENTER CZAT · BACKSPACE WYJDŹ',MX,Y+44,'#c8b8ff',8,1,'#000')}
- {const L0=LANG;LANG='pl';const y0=HH-118;MP.chat.forEach((q,i)=>{const y=y0-(MP.chat.length-i)*10;dfill('#05030a',.6,3,y-2,(q.n.length+q.t.length+2)*6+4,10);tx(q.n+':',5,y,q.c<0?'#9ad8ff':CC[q.c]||'#fff',8,0,'#000');tx(q.t,5+(q.n.length+2)*6,y,'#ffffff',8,0,'#000')});
+  tx(MP.host?'O START (ODLICZANIE 3-2-1)':MP.hph=='fight'?'WALKA W TOKU · CZEKAJ':MP.spec?'CZEKAJ NA START HOSTA':MP.rd?'GOTOWY · G COFNIJ':'G = GOTOWY',MX,Y+34,(T*3|0)%2?'#ffffff':'#00e5ff',8,1,'#000');
+  tx('C POSTAĆ · ENTER CZAT · BACKSPACE WYJDŹ',MX,Y+44,'#c8b8ff',8,1,'#000');tx('H PING · J+CYFRA EMOTKA'+(MP.host?' · K+CYFRA WYRZUĆ':''),MX,Y+54,'#c8b8ff',8,1,'#000')}
+ {const L0=LANG;LANG='pl';const y0=HH-128;MP.chat.forEach((q,i)=>{const y=y0-(MP.chat.length-i)*10;dfill('#05030a',.6,3,y-2,(q.n.length+q.t.length+2)*6+4,10);tx(q.n+':',5,y,q.c<0?'#9ad8ff':CC[q.c]||'#fff',8,0,'#000');tx(q.t,5+(q.n.length+2)*6,y,'#ffffff',8,0,'#000')});
   if(MP.typ!=null){dfill('#1a0010',.85,3,y0-2,300,11);rc(3,y0-2,300,1,'#ff2fd0');tx('> '+MP.typ+((T*3|0)%2?'_':''),5,y0,'#ffe066',8,0,'#000')}LANG=L0}
  if(MP.dead&&!MP.endT)tx('NIE ŻYJESZ · OGLĄDASZ DRUŻYNĘ',MX,Math.round(HH*.3),'#ff4444',8,1,'#000');
  if(MP.endT){const s=MP.win?'BOSS POKONANY':'DRUŻYNA ZGINĘŁA';tx(s,MX,Math.round(HH*.36),MP.win?'#ffe066':'#ff2040',18,1,'#000');tx('POWRÓT DO PAŁACU ZA '+Math.ceil(MP.endT),MX,Math.round(HH*.36)+20,'#ffffff',8,1,'#000')}};
@@ -4355,7 +4360,7 @@ function mpTick(dt){if(!MP.on)return;pz=0;
  if(MP.spec){/* [DUCH] obserwator: lata swobodnie przez ściany, nie strzela, nie obrywa */p.stn=.1;m.l=m.r=0;MP.dead=0;const dx=((k.KeyD|k.ArrowRight)|0)-((k.KeyA|k.ArrowLeft)|0),dy=((k.KeyS|k.ArrowDown)|0)-((k.KeyW|k.ArrowUp)|0),l=Math.hypot(dx,dy)||1;p.x=N(MPW-20,M(20,p.x+dx/l*460*dt));p.y=N(MPH-20,M(20,p.y+dy/l*460*dt))}
  else if(MP.ph=='lobby')mpCol();MP.px=p.x;MP.py=p.y;
  if(MP.ph=='fight'){
-  if(!MP.host)for(const B of en){if(!B.bs||!B.id)continue;if(B._h!=null&&B.hp<B._h-1e-6){const d=B._h-B.hp;MP.dq[B.id]=(MP.dq[B.id]||0)+d;MP.pd.push({id:B.id,d,t:T})}B._h=B.hp}
+  if(!MP.host)for(const B of en){if(!B.id||B.dead)continue;if(B._h!=null&&B.hp<B._h-1e-6){const d=B._h-B.hp;MP.dq[B.id]=(MP.dq[B.id]||0)+d;MP.pd.push({id:B.id,d,t:T})}B._h=B.hp}
   else if(!MP.endT){
    for(const B of en)if(B.bs&&!B.dead&&B.f2&&!B.xa&&!B.isx&&B.ty!=6&&MP.dif>1){B.xa=1;const ty=B.ty==5?6:B.ty;/* [TRUDNOŚĆ] od 2. fazy posiłki: 2 = jeden, 3 = dwa; CYBERHASTUR wzywa CTHULHU, reszta swoje kopie */
     for(let i=0;i<MP.dif-1;i++){const q=bFree(B.x,B.y,320,BST[ty].r),C=mkBoss(ty,q[0],q[1]);C.hp=C.mhp=Math.round(B.mhp*(ty==6?.35:.3));C.isx=1;C.f2=1;C.cd=1.2+i*.4;C.inv=.6;en.push(C)}
@@ -4369,27 +4374,197 @@ function mpTick(dt){if(!MP.on)return;pz=0;
 let mpL=0,mpBg=0;loop=function(ts){if(MP.on)pz=0;_mpLoop(ts);const dt=N(.05,(ts-mpL)/1000||0);mpL=ts;if(sc=='play')mpTick(dt)};
 setInterval(()=>{const t=performance.now();if(MP.on&&document.hidden&&sc=='play'){const dt=N(.05,(t-mpBg)/1000);T+=dt;if(hstop>0)hstop-=dt;else upd(dt);mpTick(dt)}mpBg=t},40);
 /* --- menu MULTIPLAYER: nick, postać, stwórz pokój, kod, dołącz --- */
-const MPY=[46,64,88,110,126],mpRc=i=>[CX-110,MPY[i]-3,220,14];
-menuAct=function(i){if(i==1){mpRow=0;mpMsg='';if(mpChr!=-1&&!mpAv().includes(mpChr))mpChr=mpAv()[0];mgo('mp')}else _mpMA(i?i-1:0)};
-uiAbout=function(){if(ms!='mp')return _mpAb();head('MULTIPLAYER');
- const L=['NICK: '+mpNick+(mpRow==0&&(T*3|0)%2?'_':''),'POSTAĆ: < '+(mpChr<0?'OBSERWATOR':CH[mpChr].n)+' >','STWÓRZ POKÓJ (HOST)','KOD POKOJU: NSP-'+mpCode+(mpRow==3&&(T*3|0)%2?'_':''),'DOŁĄCZ'];
- for(let i=0;i<5;i++){const r=mpRc(i);if(m.mv&&inr(r)&&mpRow!=i){mpRow=i;mblip(0)}const s=i==mpRow;if(s){dfill('#ff2fd0',.22,r[0],r[1],r[2],r[3]);rc(r[0],r[1],r[2],1,'#ff2fd0');rc(r[0],r[1]+r[3]-1,r[2],1,'#ff2fd0')}
-  tx(L[i],CX,MPY[i],s?'#ffffff':i==2||i==4?'#00e5ff':'#9a8ac8',8,1,s?'#000':null)}m.mv=0;
+const MPY=[40,54,72,86,100,116,130],mpRc=i=>[CX-110,MPY[i]-3,220,13],MPN=7;
+menuAct=function(i){if(i==1){mpRow=0;mpMsg='';if(mpChr!=-1&&!mpAv().includes(mpChr))mpChr=mpAv()[0];const r=mpRjGet();if(r&&!mpCode){mpCode=r.c;mpMsg=LANG=='en'?'LAST ROOM NSP-'+r.c+' · JOIN = GO BACK':'OSTATNI POKÓJ NSP-'+r.c+' · DOŁĄCZ = POWRÓT'}mgo('mp')}else _mpMA(i?i-1:0)};
+/* [POKOJE] ekran listy: pokoje ogłaszane przez hostów w lobby (publiczny broker MQTT), hasło sprawdza host */
+function mpRoomsUI(){head('POKOJE');const L=mpRList();
+ tx(mpRSt<0?'BRAK POŁĄCZENIA Z LISTĄ · DOŁĄCZ KODEM':mpRSt==0?'SZUKANIE POKOI...':L.length?(LANG=='en'?'OPEN ROOMS: ':'OTWARTE POKOJE: ')+L.length:'BRAK OTWARTYCH POKOI · STWÓRZ WŁASNY',CX,36,mpRSt<0?'#ff4466':'#c8b8ff',8,1,'#000');
+ if(mpRSel>=L.length)mpRSel=M(0,L.length-1);const top=M(0,N(mpRSel-3,L.length-7));
+ for(let j=0;j<7&&top+j<L.length;j++){const i=top+j,o=L[i],y=50+j*14,r=[CX-150,y-3,300,13];if(m.mv&&inr(r)&&mpRSel!=i){mpRSel=i;mblip(0)}const sl=i==mpRSel;
+  if(sl){dfill('#ff2fd0',.22,r[0],r[1],r[2],r[3]);rc(r[0],r[1],r[2],1,'#ff2fd0');rc(r[0],r[1]+r[3]-1,r[2],1,'#ff2fd0')}
+  tx('NSP-'+o.c,CX-146,y,sl?'#ffffff':'#00e5ff',8,0,'#000');{const L0=LANG;LANG='pl';tx(String(o.n||'?').slice(0,12),CX-90,y,sl?'#ffffff':'#ffe066',8,0,'#000');LANG=L0}
+  tx((o.p|0)+'/6'+(o.o>o.p?' +'+(o.o-o.p):''),CX+2,y,(o.o|0)>=10?'#ff4466':'#00ff88',8,0,'#000');tx(o.m?'4+1':'BOSS',CX+50,y,'#c8b8ff',8,0,'#000');tx('T'+(o.d|0),CX+80,y,o.d==3?'#ff2040':o.d==2?'#ffe066':'#00ff88',8,0,'#000');
+  if(o.l){const X=CX+132,Y=y;rc(X+1,Y-1,5,1,'#ffe066');rc(X,Y,1,3,'#ffe066');rc(X+6,Y,1,3,'#ffe066');rc(X-1,Y+3,9,5,'#ffe066');rc(X+3,Y+5,1,2,'#000')}}m.mv=0;
+ if(mpRPw!=null){const w=180;dfill('#05030a',.9,CX-w/2,120,w,40);rc(CX-w/2,120,w,1,'#ff2fd0');rc(CX-w/2,159,w,1,'#ff2fd0');tx((LANG=='en'?'ROOM NSP-'+(L[mpRSel]||{}).c+' HAS A PASSWORD':'POKÓJ NSP-'+(L[mpRSel]||{}).c+' MA HASŁO'),CX,126,'#ffe066',8,1,'#000');tx((LANG=='en'?'PASSWORD: ':'HASŁO: ')+mpRPw+((T*3|0)%2?'_':''),CX,140,'#ffffff',8,1,'#000')}
+ else if(mpMsg)tx(mpMsg,CX,150,mpBusy?'#ffe066':'#ff4466',8,1,'#000');
+ tx('STRZAŁKI · ENTER DOŁĄCZ',SW-8,200,'#c8b8ff',8,2,'#000');backBtn()}
+uiAbout=function(){if(ms=='mpr')return mpRoomsUI();if(ms!='mp')return _mpAb();head('MULTIPLAYER');
+ const L=['NICK: '+mpNick+(mpRow==0&&(T*3|0)%2?'_':''),'POSTAĆ: < '+(mpChr<0?'OBSERWATOR':CH[mpChr].n)+' >','POKOJE (LISTA)','STWÓRZ POKÓJ (HOST)',(LANG=='en'?'ROOM PASSWORD: ':'HASŁO POKOJU: ')+(mpPw||(mpRow==4?'':(LANG=='en'?'NONE':'BRAK')))+(mpRow==4&&(T*3|0)%2?'_':''),'KOD POKOJU: NSP-'+mpCode+(mpRow==5&&(T*3|0)%2?'_':''),'DOŁĄCZ KODEM'];
+ for(let i=0;i<MPN;i++){const r=mpRc(i);if(m.mv&&inr(r)&&mpRow!=i){mpRow=i;mblip(0)}const s=i==mpRow;if(s){dfill('#ff2fd0',.22,r[0],r[1],r[2],r[3]);rc(r[0],r[1],r[2],1,'#ff2fd0');rc(r[0],r[1]+r[3]-1,r[2],1,'#ff2fd0')}
+  tx(L[i],CX,MPY[i],s?'#ffffff':i==2||i==3||i==6?'#00e5ff':'#9a8ac8',8,1,s?'#000':null)}m.mv=0;
  rc(CX+116,40,36,36,mpChr<0?'#9ad8ff':CC[mpChr]);rc(CX+117,41,34,34,'#0a0014');if(mpChr<0){g.save();g.translate(CX+134,58);g.scale(3,3);mpWisp({x:0,y:0},'',1);g.restore()}else face(g,CX+118,42,1,0,0,mpChr);
  if(mpMsg)tx(mpMsg,CX,146,mpBusy?'#ffe066':'#ff4466',8,1,'#000');
- tx('BOSS RUNY · 2-4 GRACZY · HOST WYBIERA BOSSA',CX,162,'#c8b8ff',8,1,'#000');
+ tx('BOSS RUNY · DO 6 GRACZY · POKÓJ DO 10 OSÓB',CX,162,'#c8b8ff',8,1,'#000');
+ tx('HASŁO: OPCJA, MAKS. 5 ZNAKÓW',CX,174,'#6a5a8a',8,1,'#000');
  tx('STRZAŁKI · PISZ · ENTER',SW-8,200,'#c8b8ff',8,2,'#000');backBtn()};
-function mpType(e,max,ok){const ch=(e.key||'').toUpperCase();if(ch.length==1&&ok.test(ch)){const v=(mpRow==0?mpNick:mpCode);if(v.length<max){mpRow==0?mpNick+=ch:mpCode+=ch;mblip(0)}return 1}return 0}
-menuKey=function(e){if(ms!='mp')return _mpMK(e);au();const c=e.code;
- if(c=='Escape'){mpBack();return}if(c=='ArrowUp'){mpRow=(mpRow+4)%5;mblip(0);return}if(c=='ArrowDown'||c=='Tab'){e.preventDefault&&e.preventDefault();mpRow=(mpRow+1)%5;mblip(0);return}
+function mpType(e,max,ok){const ch=(e.key||'').toUpperCase();if(ch.length==1&&ok.test(ch)){const v=mpRow==0?mpNick:mpRow==4?mpPw:mpCode;if(v.length<max){if(mpRow==0)mpNick+=ch;else if(mpRow==4)mpPw+=ch;else mpCode+=ch;mblip(0)}return 1}return 0}
+function mpRJoin(){const o=mpRList()[mpRSel];if(!o)return;if(o.l&&mpRPw==null){mpRPw='';mblip(1);return}mpPw=o.l?mpRPw:'';mpRPw=null;mpCode=o.c;mpRoomsClose();ms='mp';mpRow=6;mpJoin()}
+function mpRoomsKey(e){const c=e.code;
+ if(mpRPw!=null){if(c=='Escape'){mpRPw=null;return}if(c=='Enter'){mpRJoin();return}if(c=='Backspace'){if(mpRPw)mpRPw=mpRPw.slice(0,-1);else mpRPw=null;return}const ch=(e.key||'').toUpperCase();if(ch.length==1&&/[A-Z0-9]/.test(ch)&&mpRPw.length<5){mpRPw+=ch;mblip(0)}return}
+ if(c=='Escape'||c=='Backspace'){mpRoomsClose();mgo('mp');return}const n=mpRList().length;
+ if(c=='ArrowUp'||c=='KeyW'){if(n)mpRSel=(mpRSel+n-1)%n;mblip(0);return}if(c=='ArrowDown'||c=='KeyS'||c=='Tab'){e.preventDefault&&e.preventDefault();if(n)mpRSel=(mpRSel+1)%n;mblip(0);return}
+ if(c=='Enter'||c=='Space')mpRJoin()}
+menuKey=function(e){if(ms=='mpr'){au();return mpRoomsKey(e)}if(ms!='mp')return _mpMK(e);au();const c=e.code;
+ if(c=='Escape'){mpBack();return}if(c=='ArrowUp'){mpRow=(mpRow+MPN-1)%MPN;mblip(0);return}if(c=='ArrowDown'||c=='Tab'){e.preventDefault&&e.preventDefault();mpRow=(mpRow+1)%MPN;mblip(0);return}
  if(mpRow==1&&(c=='ArrowLeft'||c=='ArrowRight'||c=='KeyA'||c=='KeyD')){const A=mpAv().concat(-1);mpChr=A[(A.indexOf(mpChr)+(c=='ArrowLeft'||c=='KeyA'?A.length-1:1))%A.length];mblip(0);return}
- if(c=='Enter'||(c=='Space'&&mpRow!=0)){if(mpRow==2)mpHost();else if(mpRow>=3)mpJoin();else mpRow++;return}
- if(c=='Backspace'){if(mpRow==0&&mpNick)mpNick=mpNick.slice(0,-1);else if(mpRow==3&&mpCode)mpCode=mpCode.slice(0,-1);else mpBack();return}
- if(mpRow==0)mpType(e,12,/[A-Z0-9ĄĆĘŁŃÓŚŹŻ_\-. ]/);else if(mpRow==3){if(mpType(e,4,/[0-9]/))mpCode=mpCode.replace(/[^0-9]/g,'')}};
+ if(c=='Enter'||(c=='Space'&&mpRow!=0&&mpRow!=4)){if(mpRow==2)mpRoomsOpen();else if(mpRow==3)mpHost();else if(mpRow>=5)mpJoin();else mpRow++;return}
+ if(c=='Backspace'){if(mpRow==0&&mpNick)mpNick=mpNick.slice(0,-1);else if(mpRow==4&&mpPw)mpPw=mpPw.slice(0,-1);else if(mpRow==5&&mpCode)mpCode=mpCode.slice(0,-1);else mpBack();return}
+ if(mpRow==0)mpType(e,12,/[A-Z0-9ĄĆĘŁŃÓŚŹŻ_\-. ]/);else if(mpRow==4)mpType(e,5,/[A-Z0-9]/);else if(mpRow==5){if(mpType(e,4,/[0-9]/))mpCode=mpCode.replace(/[^0-9]/g,'')}};
 function mpBack(){if(mpBusy){try{MP.peer&&MP.peer.destroy()}catch(x){}MP=mpNew();mpBusy=0}mpMsg='';mgo('main')}
-menuClick=function(e){if(ms!='mp')return _mpMC(e);au();if(e.button)return;if(inr(BACK)){mpBack();return}
- for(let i=0;i<5;i++)if(inr(mpRc(i))){mpRow=i;if(i==1){const A=mpAv().concat(-1);mpChr=A[(A.indexOf(mpChr)+(m.sx<CX?A.length-1:1))%A.length];mblip(0)}else if(i==2)mpHost();else if(i==4)mpJoin();return}};
-addEventListener('paste',e=>{if(sc=='title'&&ms=='mp'&&mpRow==3){const t=(e.clipboardData.getData('text')||'').toUpperCase().replace(/^.*NSP-?/,'').replace(/[^0-9]/g,'').slice(0,4);if(t)mpCode=t}});
+menuClick=function(e){if(ms=='mpr'){au();if(e.button)return;if(inr(BACK)){if(mpRPw!=null)mpRPw=null;else{mpRoomsClose();mgo('mp')}return}if(mpRPw!=null)return;const L=mpRList(),top=M(0,N(mpRSel-3,L.length-7));for(let j=0;j<7&&top+j<L.length;j++)if(inr([CX-150,50+j*14-3,300,13])){mpRSel=top+j;mpRJoin();return}return}
+ if(ms!='mp')return _mpMC(e);au();if(e.button)return;if(inr(BACK)){mpBack();return}
+ for(let i=0;i<MPN;i++)if(inr(mpRc(i))){mpRow=i;if(i==1){const A=mpAv().concat(-1);mpChr=A[(A.indexOf(mpChr)+(m.sx<CX?A.length-1:1))%A.length];mblip(0)}else if(i==2)mpRoomsOpen();else if(i==3)mpHost();else if(i==6)mpJoin();return}};
+addEventListener('paste',e=>{if(sc=='title'&&ms=='mp'&&mpRow==5){const t=(e.clipboardData.getData('text')||'').toUpperCase().replace(/^.*NSP-?/,'').replace(/[^0-9]/g,'').slice(0,4);if(t)mpCode=t}});
+
+/* ===== [LOBBY 2] lista pokoi (MQTT), hasło, GOTOWY + odliczanie, wyrzucanie, ramki drużyny, ping, emotki, kamera obserwatora,
+   przejęcie hosta i powrót po zerwaniu, TURN. Lista pokoi: publiczny broker MQTT po WSS (bez konta); host w lobby ogłasza pokój
+   wiadomością "retained" + testament (pusty wpis znika, gdy host się rozłączy). Hasło sprawdza host przy dołączaniu, lista go nie zna. */
+const MQB=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'],MQT='nsp2270/v1/r/',
+ MPTOK=(()=>{try{let t=sessionStorage.getItem('fh_tok');if(!t){t=Math.random().toString(36).slice(2,12);sessionStorage.setItem('fh_tok',t)}return t}catch(e){return Math.random().toString(36).slice(2,12)}})();
+/* TURN: przekaźnik dla graczy za trudnym routerem (darmowy Open Relay); własny serwer: localStorage fh_turn = JSON z iceServers */
+{let ice=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
+ try{const u=JSON.parse(localStorage.getItem('fh_turn')||'null');if(Array.isArray(u))ice=u.concat(ice)}catch(e){}
+ const o=window.MPOPT||(window.MPOPT={});if(!o.config&&!window.MPNOTURN)o.config={iceServers:ice}}
+/* --- minimalny klient MQTT 3.1.1 po WebSocket (CONNECT, SUBSCRIBE, PUBLISH QoS0, PING) --- */
+const mqE=s=>new TextEncoder().encode(s),mqD=b=>new TextDecoder().decode(b),mqS=s=>{const b=mqE(s);return[b.length>>8,b.length&255].concat(Array.from(b))};
+function mqP(h,body){const L=[];let n=body.length;do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;L.push(d)}while(n);return new Uint8Array([h].concat(L,body))}
+function mqC(urls,will,onMsg,onSt){const Q={up:0,subs:[],pend:[],ws:null,closed:0};let buf=new Uint8Array(0),pid=1,ka=null,ui=0,fails=0;
+ const go=()=>{if(Q.closed)return;let ws;try{ws=new WebSocket(urls[ui%urls.length],'mqtt')}catch(e){ui++;return setTimeout(go,3000)}Q.ws=ws;ws.binaryType='arraybuffer';buf=new Uint8Array(0);
+  const to=setTimeout(()=>{if(!Q.up&&Q.ws===ws)try{ws.close()}catch(e){}},6000);
+  ws.onopen=()=>{let fl=2,pl=mqS('nsp'+Math.random().toString(36).slice(2,10));if(will){fl|=4|32;pl=pl.concat(mqS(will.t),mqS(will.p))}ws.send(mqP(16,[0,4,77,81,84,84,4,fl,0,60].concat(pl)))};
+  ws.onmessage=ev=>{const a=new Uint8Array(ev.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
+   for(;;){if(buf.length<2)return;let n=0,mul=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*mul;mul*=128}while(d&128);if(buf.length<i+n)return;
+    const ty=buf[0]>>4,fl=buf[0]&15,P=buf.slice(i,i+n);buf=buf.slice(i+n);
+    if(ty==2){if(P[1]==0){clearTimeout(to);Q.up=1;fails=0;onSt&&onSt(1);for(const t of Q.subs)Q._s(t);for(const q of Q.pend)ws.send(q);Q.pend=[];clearInterval(ka);ka=setInterval(()=>{try{ws.send(new Uint8Array([192,0]))}catch(e){}},30000)}}
+    else if(ty==3){const tl=P[0]<<8|P[1],t=mqD(P.subarray(2,2+tl));let o=2+tl;if(fl&6)o+=2;try{onMsg&&onMsg(t,mqD(P.subarray(o)))}catch(e){}}}};
+  ws.onclose=ws.onerror=()=>{if(Q.ws!==ws)return;clearTimeout(to);Q.ws=null;const was=Q.up;Q.up=0;clearInterval(ka);if(!was){ui++;fails++}if(fails>=urls.length)onSt&&onSt(0);if(!Q.closed)setTimeout(go,was?1500:fails>=urls.length?5000:200)}};
+ Q._s=t=>{try{Q.ws.send(mqP(130,[0,(pid=pid%250+1)].concat(mqS(t),[0])))}catch(e){}};
+ Q.sub=t=>{Q.subs.push(t);if(Q.up)Q._s(t)};
+ Q.pub=(t,s,r)=>{const pk=mqP(48|(r?1:0),mqS(t).concat(Array.from(mqE(s))));if(Q.up)try{Q.ws.send(pk)}catch(e){}else{Q.pend.push(pk);if(Q.pend.length>4)Q.pend.shift()}};
+ Q.end=()=>{Q.closed=1;clearInterval(ka);try{if(Q.up)Q.ws.send(new Uint8Array([224,0]));Q.ws&&Q.ws.close()}catch(e){}};
+ go();return Q}
+const mqUrls=()=>window.MPBROKER?[].concat(window.MPBROKER):MQB;
+/* --- lista pokoi (klient) --- */
+let mpRL={},mpRQ=null,mpRSt=0,mpRSel=0,mpRPw=null;
+function mpRoomsOpen(){mpRoomsClose();mpRL={};mpRSt=0;mpRSel=0;mpRPw=null;mpMsg='';
+ mpRQ=mqC(mqUrls(),null,(t,s)=>{const c=t.slice(MQT.length);if(!s){delete mpRL[c];return}try{const o=JSON.parse(s);if(o&&o.c==c)mpRL[c]=o}catch(e){}},st=>{mpRSt=st?1:-1});mpRQ.sub(MQT+'+');mgo('mpr')}
+function mpRoomsClose(){if(mpRQ){mpRQ.end();mpRQ=null}}
+const mpRList=()=>Object.values(mpRL).filter(o=>Math.abs(Date.now()-(o.ts||0))<120000).sort((a,b)=>(b.ts||0)-(a.ts||0)||(a.c<b.c?-1:1));
+/* --- ogłaszanie pokoju (host, tylko w lobby) --- */
+function mpAnn(){const on=MP.on&&MP.host&&MP.ph=='lobby'&&!MP.mig&&MP.code,t=MQT+MP.code;
+ if(on&&!MP.mq){MP.mq=mqUrls().slice(0,2).map(u=>mqC([u],{t,p:''}));MP.annS='';MP.annT=0}if(!MP.mq)return;
+ if(!on){if(MP.annS!=='-'){for(const q of MP.mq)q.pub(t,'',1);MP.annS='-'}return}
+ const L=mpAll(),o={c:MP.code,n:mpNick,p:(MP.spec?0:1)+L.filter(G=>G.chr>=0).length,o:1+L.length,l:MP.pw?1:0,m:MP.mode,b:MP.bty,d:MP.dif},s=JSON.stringify(o);
+ if(s!==MP.annS||Date.now()-MP.annT>20000){MP.annS=s;MP.annT=Date.now();o.ts=MP.annT;const j=JSON.stringify(o);for(const q of MP.mq)q.pub(t,j,1)}}
+function mpAnnEnd(Q,code){if(!Q)return;for(const q of Q)q.pub(MQT+code,'',1);setTimeout(()=>{for(const q of Q)q.end()},600)}
+addEventListener('pagehide',()=>{if(MP.mq)for(const q of MP.mq)q.pub(MQT+MP.code,'',1)});
+/* --- powrót do pokoju po odświeżeniu strony --- */
+function mpRjSet(){try{localStorage.setItem('fh_rj',JSON.stringify({c:MP.code,t:Date.now()}))}catch(e){}}
+function mpRjGet(){try{const r=JSON.parse(localStorage.getItem('fh_rj')||'null');return r&&Date.now()-r.t<300000?r:null}catch(e){return null}}
+function mpRjDel(){try{localStorage.removeItem('fh_rj')}catch(e){}}
+/* --- zerwane połączenie: najniższe id przejmuje hosta, reszta łączy się ponownie z tym samym kodem --- */
+function mpDrop(){if(MP.mig||MP.bye)return;MP.mig=1;const ids=[MP.id].concat(mpAll().map(G=>G.id).filter(i=>i>0)),me=Math.min(...ids)==MP.id;
+ skTxt=me?'HOST WYSZEDŁ · PRZEJMOWANIE POKOJU...':'POŁĄCZENIE ZERWANE · ŁĄCZENIE PONOWNE...';skMsg=4;const old=MP.peer;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},50);
+ if(me)setTimeout(()=>mpTake(0),800);else setTimeout(()=>mpRe(0),2500)}
+function mpTake(n){if(!MP.on||!MP.mig)return;const M0=MP,pe=new Peer(mpPid(MP.code),mpOpt());
+ pe.on('open',()=>{if(MP!==M0||!MP.mig){try{pe.destroy()}catch(e){}return}MP.peer=pe;MP.host=1;MP.id=0;MP.conn=MP.conn2=null;MP.pl={};MP.cons={};MP.stc={};MP.byP={};MP.mig=0;
+  let mx=MP.nid||0;for(const A of[en,bPr,bTel,bHaz,bMin,bl])for(const o of A)if(o&&o.id>mx)mx=o.id;MP.nid=mx+1000;skTxt='JESTEŚ NOWYM HOSTEM';skMsg=3;mpHP(pe)});
+ pe.on('error',e=>{if(MP.peer===pe&&MP.host)return;try{pe.destroy()}catch(x){}if(MP!==M0||!MP.mig)return;if(n>=12)return mpLeave('NIE UDAŁO SIĘ PRZEJĄĆ POKOJU');
+  if(e.type=='unavailable-id')mpCon(MP.code,()=>{try{MP.peer.destroy()}catch(x){}setTimeout(()=>mpTake(n+1),1500)});else setTimeout(()=>mpTake(n+1),1500)})}
+function mpRe(n){if(!MP.on||!MP.mig)return;const M0=MP;mpCon(MP.code,()=>{try{M0.peer&&M0.peer.destroy()}catch(x){}if(MP!==M0)return;if(n>=12)mpLeave('HOST ZAMKNĄŁ POKÓJ');else setTimeout(()=>mpRe(n+1),1800)})}
+/* --- gracze: kolejność ramek, wyrzucanie --- */
+const mpFr=()=>mpAll().filter(G=>G.chr>=0).sort((a,b)=>a.id-b.id);
+function mpKick(G){if(!MP.host||!G||G.id===0)return;mpSend(G.id,{t:'kick'});MP.ban.add(G.tok||'n:'+G.nick);skTxt=G.nick+' WYRZUCONY';skMsg=2;const c=MP.cons[G.id];setTimeout(()=>{try{c&&c.close()}catch(e){}mpGone(c||{mid:G.id})},300)}
+/* --- ping i emotki (przez hosta, jak czat) --- */
+const MPEM=['SERCE','XD','GG','!','?','TANIEC'];
+function mpPing(){if(T-(MP.pgT||-9)<.5)return;MP.pgT=T;const x=mpR(m.x),y=mpR(m.y);if(MP.host)mpPg(0,mpNick,MP.spec?-1:CHR,x,y);else mpSend(null,{t:'pg',x,y})}
+function mpPg(id,n,c,x,y){MP.pgs=MP.pgs.filter(q=>q.id!==id||T-q.t<1.5);MP.pgs.push({id,n,c,x,y,t:T});if(MP.pgs.length>12)MP.pgs.shift();if(A){o(A.currentTime,1320,.06,.08,'square',1760);o(A.currentTime+.08,1760,.08,.07,'square',2200)}if(MP.host)mpAllSend({t:'pg',id,n,c,x,y})}
+function mpEmo(k){if(k<0||k>=MPEM.length||T-(MP.emT||-9)<.8)return;MP.emT=T;MP.emo[MP.id]={k,t:T};if(MP.host)mpAllSend({t:'em',id:0,k});else mpSend(null,{t:'em',k})}
+const MPHT=['.##.##.','#######','#######','.#####.','..###..','...#...'],MPNT=['...###','...#.#','...#.#','.###.#','####..','.##...'];
+function mpEmoD(X,Y,k,a){X=Math.round(X);Y=Math.round(Y)-Math.round(Math.min(a,.25)*16);const w=k==1||k==2?16:11;dfill('#05030a',.8,X-(w>>1),Y-1,w,10);rc(X-(w>>1),Y+9,w,1,'#ff2fd0');
+ const pat=(P,c)=>{for(let j=0;j<P.length;j++)for(let i=0;i<P[j].length;i++)if(P[j][i]=='#')rc(X-3+i,Y+1+j,1,1,c)};
+ if(k==0)pat(MPHT,(T*6|0)%2?'#ff2050':'#ff6a8a');else if(k==5)pat(MPNT,VC[(T*8|0)%5]);else tx(MPEM[k],X,Y+1,k==3?'#ff4466':k==4?'#00e5ff':'#ffe066',8,1,null)}
+/* --- obserwator: Q/E przełącza kamerę między graczami, WASD = wolna kamera --- */
+function mpFol(d){const L=mpAll().filter(G=>G.chr>=0&&G.ph==MP.ph).sort((a,b)=>a.id-b.id);if(!L.length){MP.fol=null;return}const i=L.findIndex(G=>G.id===MP.fol);MP.fol=L[(i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length)].id;mblip(0)}
+/* --- ramki drużyny po lewej (jak w MMO): portret, nick, tarcze, status; własny HUD bez zmian --- */
+const MPFC={};function mpFace(c){if(!MPFC[c]){const cv=document.createElement('canvas');cv.width=cv.height=32;try{face(cv.getContext('2d'),0,0,1,0,0,c)}catch(e){}MPFC[c]=cv}return MPFC[c]}
+function mpFrames(){let y=32;const X=4,w=100,h=20;mpFr().forEach((G,i)=>{const cc=CC[G.chr]||'#fff',d=G.dead&&MP.ph=='fight',away=G.ph&&G.ph!=MP.ph;
+  dfill('#05030a',.78,X,y,w,h);rc(X,y,w,1,cc);rc(X,y,1,h,cc);rc(X,y+h-1,w,1,'#000');rc(X+1,y+1,18,18,'#000');g.drawImage(mpFace(G.chr),0,0,32,32,X+2,y+2,16,16);if(d||away)dfill('#200018',.65,X+2,y+2,16,16);
+  if(G.id===0){rc(X+5,y,10,2,'#ffe066');rc(X+5,y-2,1,2,'#ffe066');rc(X+9,y-2,2,2,'#ffe066');rc(X+14,y-2,1,2,'#ffe066')}/* korona hosta */
+  {const L0=LANG;LANG='pl';tx(G.nick,X+22,y+2,d?'#6a5a8a':cc,8,0,'#000');LANG=L0}mpBars(X+22,y+13,d?0:G.sh,G.br,d);
+  const st=MP.ph=='lobby'?(G.id===0?'HOST':G.rd?'GOTOWY':'CZEKA'):d?'MARTWY':away?'W DRODZE':'';if(st)tx(st,X+w-3,y+11,st=='GOTOWY'||st=='HOST'?'#00ff88':st=='MARTWY'?'#ff4466':'#c8b8ff',8,2,'#000');
+  const e=MP.emo[G.id];if(e&&T-e.t<3)mpEmoD(X+w+10,y+5,e.k,9);
+  if(MP.kk&&MP.host)tx('['+(i+1)+']',X+w+4,y+6,'#ff4466',8,0,'#000');y+=h+2});
+ const S=mpAll().filter(G=>G.chr<0).map(G=>G.nick);if(S.length){const L0=LANG;LANG='pl';tx((L0=='en'?'GHOSTS: ':'DUCHY: ')+S.join(', ').slice(0,40),X,y+1,'#9ad8ff',8,0,'#000');LANG=L0}}
+/* --- podpięcia --- */
+{const _hd=mpHData,_cd=mpCData,_gn=mpGone,_lv=mpLeave,_lb=mpLobby,_go=mpGo,_tk=mpTick,_hs=hudSmall,_pl=pl,_ky=mpKey,_ku=onkeyup,_bl=onblur;
+ mpHData=function(c,d){
+  if(d.t=='hi'){const nk='n:'+String(d.n||'').toUpperCase().slice(0,12);if(MP.ban.has(d.tok)||MP.ban.has(nk)){c.send({t:'kick',ban:1});setTimeout(()=>c.close(),400);return}
+   if(MP.pw&&String(d.pw||'').toUpperCase()!==MP.pw){c.send({t:'pw'});setTimeout(()=>c.close(),400);return}
+   const gn=d.tok&&MP.gone[d.tok];if(gn&&gn.chr>=0&&!mpTaken(gn.chr,-1))d.c=gn.chr;
+   _hd(c,d);const G=MP.pl[c.mid];if(!G)return;G.tok=d.tok;if(gn){G.sh=gn.sh;delete MP.gone[d.tok]}
+   mpSend(G.id,{t:'pwi',pw:MP.pw||''});if(MP.ph=='fight')mpSend(G.id,{t:'go',ty:MP.bty,dif:MP.dif,mode:MP.mode});return}
+  const G=MP.pl[c.mid];
+  if(G&&d.t=='rd'){G.rd=d.v?1:0;return}
+  if(G&&d.t=='pg'){mpPg(G.id,G.nick,G.chr,+d.x||0,+d.y||0);return}
+  if(G&&d.t=='em'){const k=d.k|0;if(k<0||k>=MPEM.length)return;MP.emo[G.id]={k,t:T};mpAllSend({t:'em',id:G.id,k});return}
+  _hd(c,d)};
+ mpCData=function(d){
+  if(d.t=='wel'&&MP.on){MP.id=d.id;MP.code=d.code;MP.host=0;MP.mig=0;MP.spec=d.c<0;if(d.c>=0)CHR=d.c;MP.hph=d.ph;MP.pl={};skTxt='POŁĄCZONO PONOWNIE';skMsg=2;if(d.ph=='lobby'&&MP.ph!='lobby')mpLobby();mpRjSet();return}
+  if(d.t=='wel'){_cd(d);mpRjSet();return}
+  if(d.t=='pw'||d.t=='kick'){const msg=d.t=='pw'?(mpPw?'ZŁE HASŁO':'TEN POKÓJ MA HASŁO · WPISZ JE'):d.ban?'ZOSTAŁEŚ WYRZUCONY Z TEGO POKOJU':'WYRZUCONO CIĘ Z POKOJU';MP.bye=1;mpRjDel();if(MP.on)mpLeave(msg);else{mpMsg=msg;mpBusy=0;try{MP.peer.destroy()}catch(e){}MP=mpNew()}if(d.t=='pw')mpRow=4;return}
+  if(!MP.on)return _cd(d);
+  if(d.t=='pwi'){MP.pw=d.pw||'';return}
+  if(d.t=='go'&&MP.ph=='fight')return;
+  if(d.t=='cd'){MP.cd=+d.v||0;if(!MP.cd){skTxt='ODLICZANIE PRZERWANE';skMsg=1.5}return}
+  if(d.t=='pg'){mpPg(d.id,d.n,d.c,+d.x||0,+d.y||0);return}
+  if(d.t=='em'){MP.emo[d.id]={k:d.k|0,t:T};return}
+  _cd(d)};
+ mpGone=function(c){const G=c&&MP.pl[c.mid];if(G&&G.tok&&!MP.ban.has(G.tok))MP.gone[G.tok]={chr:G.chr,sh:G.sh,t:T};_gn(c)};
+ mpLeave=function(msg){MP.bye=1;mpAnnEnd(MP.mq,MP.code);MP.mq=null;if(!msg)mpRjDel();_lv(msg)};
+ mpLobby=function(){_lb();MP.rd=0;MP.cd=0;MP.fol=null;for(const G of mpAll())G.rd=0};
+ mpGo=function(f){if(MP.ph!='lobby'||!MP.host)return;if(f===1){MP.cd=0;return _go()}
+  if(MP.cd>0){MP.cd=0;mpAllSend({t:'cd',v:0});skTxt='ODLICZANIE PRZERWANE';skMsg=1.5;return}
+  const nr=mpFr().filter(G=>!G.rd);if(nr.length&&T-(MP.frc||-9)>3){MP.frc=T;skTxt=(LANG=='en'?'NOT READY: ':'NIEGOTOWI: ')+nr.map(G=>G.nick).join(', ').slice(0,40)+(LANG=='en'?' · O AGAIN = START':' · O PONOWNIE = START');skMsg=3;return}
+  MP.cd=3.2;mpAllSend({t:'cd',v:3.2})};
+ mpTick=function(dt){if(!MP.on)return _tk(dt);
+  if(MP.spec&&MP.fol!=null&&(k.KeyW||k.KeyA||k.KeyS||k.KeyD||k.ArrowUp||k.ArrowDown||k.ArrowLeft||k.ArrowRight))MP.fol=null;
+  _tk(dt);if(!MP.on)return;
+  if(MP.spec&&MP.fol!=null){const G=MP.pl[MP.fol];if(!G||G.ph!=MP.ph||G.chr<0)MP.fol=null;else{p.x=G.x;p.y=G.y}}
+  if(MP.cd>0){const a=Math.ceil(MP.cd);MP.cd-=dt;const b=Math.ceil(MP.cd);if(b!=a&&b>0&&A)o(A.currentTime,b==1?880:660,.12,.12,'square',b==1?1760:1320);if(MP.cd<=0){MP.cd=0;if(MP.host)mpGo(1)}}
+  if(!MP.host&&MP.ph=='fight'){const cur=new Set();for(const q of bMin)if(q.id&&!q.dead)cur.add(q.id);if(MP.mprev)for(const id of MP.mprev)if(!cur.has(id))MP.mkq.push(id);MP.mprev=cur;
+   for(const e of en)if(e.id&&e._st&&!e.bs&&!e.dead)for(const k2 of['mc','dz']){const v=e[k2]||0;if(v>e._st[k2]+.05){MP.efq.push([e.id,k2,mpR(v)]);e._st[k2]=v}}}else MP.mprev=null;
+  MP.pgs=MP.pgs.filter(q=>T-q.t<4);
+  if((MP.annC=(MP.annC||0)-dt)<=0){MP.annC=1;mpAnn();if(!MP.mig)mpRjSet()}};
+ hudSmall=function(){_hs();if(!MP.on)return;const MX=HW>>1;
+  if(MP.cd>0){const n=Math.ceil(MP.cd);tx('START ZA',MX,Math.round(HH*.26),'#ffffff',8,1,'#000');tx(String(n),MX,Math.round(HH*.26)+12,n==1?'#ff2040':n==2?'#ffe066':'#00ff88',24,1,'#000',2)}
+  if(MP.jk){const w=MPEM.length*42;dfill('#1a0010',.85,MX-w/2,HH-150,w,14);rc(MX-w/2,HH-150,w,1,'#ff2fd0');MPEM.forEach((s,i)=>tx((i+1)+' '+s,MX-w/2+6+i*42,HH-147,'#ffe066',8,0,'#000'))}
+  if(MP.kk&&MP.host)tx('K + CYFRA: WYRZUĆ GRACZA Z RAMKI',MX,HH-150,'#ff4466',8,1,'#000');
+  if(MP.spec){const G=MP.fol!=null&&MP.pl[MP.fol];tx(G?(LANG=='en'?'WATCHING: '+G.nick+' · Q/E SWITCH · WASD FREE CAMERA':'OBSERWUJESZ: '+G.nick+' · Q/E ZMIEŃ · WASD WOLNA KAMERA'):'WOLNA KAMERA · Q/E OBSERWUJ GRACZA',MX,40,'#9ad8ff',8,1,'#000')}};
+ pl=function(){if(!MP.on)return _pl();const sv=[],hop=(o,id)=>{const e=MP.emo[id];if(!e||T-e.t>3)return;const a=T-e.t;sv.push([o,o.y,o.a]);o.y-=Math.abs(Math.sin(a*9))*(e.k==5?10:5);if(e.k==5)o.a=a*14};
+  if(!MP.spec&&!MP.dead)hop(p,MP.id);for(const G of mpAll())if(G.chr>=0&&!G.dead)hop(G,G.id);try{_pl()}finally{for(const[o,y,a]of sv){o.y=y;o.a=a}}
+  const em=(o,id)=>{const e=MP.emo[id];if(e&&T-e.t<3){const b=MP.bub[id];mpEmoD(o.x/3,o.y/3-(b&&T-b.t<5?40:30),e.k,T-e.t)}};em(p,MP.id);for(const G of mpAll())if(G.ph==MP.ph)em(G,G.id);
+  for(const q of MP.pgs){const a=T-q.t,X=q.x/3,Y=q.y/3,c=q.c<0?'#9ad8ff':CC[q.c]||'#ffe066',bob=Math.round(Math.sin(a*6)*1.5);
+   rng(X,Y,3+(a*14%9),c,12);poly([[X,Y-6+bob],[X+4,Y-1+bob],[X,Y+4+bob],[X-4,Y-1+bob]],'#000');poly([[X,Y-5+bob],[X+3,Y-1+bob],[X,Y+3+bob],[X-3,Y-1+bob]],c);rc(X,Y-2+bob,1,1,'#ffffff');
+   if(a<3.5||(T*8|0)%2){const L0=LANG;LANG='pl';tx(q.n+(L0=='en'?': HERE!':': TU!'),X,Y-15,c,8,1,'#000');LANG=L0}}};
+ mpKey=function(e){const c=e.code;if(MP.typ!=null)return _ky(e);
+  if(c=='KeyK'&&MP.host){MP.kk=1;return 1}if(c=='KeyJ'){MP.jk=1;return 1}
+  const dg=/^(Digit|Numpad)(\d)$/.exec(c);
+  if(dg&&MP.kk&&MP.host){if(!e.repeat)mpKick(mpFr()[+dg[2]-1]);return 1}
+  if(dg&&MP.jk){if(!e.repeat)mpEmo(+dg[2]-1);return 1}
+  if(c=='KeyH'){if(!e.repeat)mpPing();return 1}
+  if(c=='KeyG'&&MP.ph=='lobby'){if(!e.repeat&&!MP.spec&&!MP.host){MP.rd^=1;mpSend(null,{t:'rd',v:MP.rd});mblip(1)}return 1}
+  if(MP.spec&&(c=='KeyQ'||c=='KeyE')){if(!e.repeat)mpFol(c=='KeyE'?1:-1);return 1}
+  return _ky(e)};
+ onkeyup=e=>{if(e.code=='KeyK')MP.kk=0;if(e.code=='KeyJ')MP.jk=0;_ku(e)};
+ onblur=()=>{MP.kk=MP.jk=0;_bl()}}
+for(const[q,e]of[['POKOJE','ROOMS'],['POKOJE (LISTA)','ROOMS (LIST)'],['SZUKANIE POKOI...','SEARCHING FOR ROOMS...'],['BRAK OTWARTYCH POKOI · STWÓRZ WŁASNY','NO OPEN ROOMS · CREATE YOUR OWN'],['BRAK POŁĄCZENIA Z LISTĄ · DOŁĄCZ KODEM','ROOM LIST OFFLINE · JOIN BY CODE'],
+ ['STRZAŁKI · ENTER DOŁĄCZ','ARROWS · ENTER JOIN'],['DOŁĄCZ KODEM','JOIN BY CODE'],['BOSS RUNY · DO 6 GRACZY · POKÓJ DO 10 OSÓB','BOSS RUNS · UP TO 6 PLAYERS · ROOM FOR 10'],['HASŁO: OPCJA, MAKS. 5 ZNAKÓW','PASSWORD: OPTIONAL, MAX 5 CHARACTERS'],
+ ['ZŁE HASŁO','WRONG PASSWORD'],['TEN POKÓJ MA HASŁO · WPISZ JE','THIS ROOM HAS A PASSWORD · ENTER IT'],['WYRZUCONO CIĘ Z POKOJU','YOU WERE KICKED'],['ZOSTAŁEŚ WYRZUCONY Z TEGO POKOJU','YOU ARE KICKED FROM THIS ROOM'],
+ ['G = GOTOWY','G = READY'],['GOTOWY · G COFNIJ','READY · G UNDO'],['O START (ODLICZANIE 3-2-1)','O START (3-2-1 COUNTDOWN)'],['H PING · J+CYFRA EMOTKA','H PING · J+DIGIT EMOTE'],['H PING · J+CYFRA EMOTKA · K+CYFRA WYRZUĆ','H PING · J+DIGIT EMOTE · K+DIGIT KICK'],
+ ['START ZA','START IN'],['ODLICZANIE PRZERWANE','COUNTDOWN CANCELLED'],['GOTOWY','READY'],['CZEKA','WAITING'],['MARTWY','DEAD'],['W DRODZE','ON THE WAY'],['K + CYFRA: WYRZUĆ GRACZA Z RAMKI','K + DIGIT: KICK PLAYER FROM FRAME'],
+ ['WOLNA KAMERA · Q/E OBSERWUJ GRACZA','FREE CAMERA · Q/E FOLLOW A PLAYER'],['HOST WYSZEDŁ · PRZEJMOWANIE POKOJU...','HOST LEFT · TAKING OVER THE ROOM...'],['POŁĄCZENIE ZERWANE · ŁĄCZENIE PONOWNE...','CONNECTION LOST · RECONNECTING...'],
+ ['JESTEŚ NOWYM HOSTEM','YOU ARE THE NEW HOST'],['POŁĄCZONO PONOWNIE','RECONNECTED'],['NIE UDAŁO SIĘ PRZEJĄĆ POKOJU','COULD NOT TAKE OVER THE ROOM'],['POKÓJ PEŁNY (10 OSÓB)','ROOM FULL (10 PEOPLE)'],['SERCE','HEART'],['TANIEC','DANCE']])ENX.set(q,e);ENC.clear();
 
 /* ===== [JAKOŚĆ] OPCJE > TRYB WYDAJNOŚCI (laptop). Włączony: bez pikselowego postprocessu (glitch, RGB-split, falowanie, dithering kolorów),
    bez gradingu intro i wstrząsów, płótno bez mnożnika HiDPI. Auto: przy WYSOKIEJ i średnio < 40 FPS przez 4 s w grze przełącza na NISKĄ (raz, jeśli gracz sam nie wybrał). */
