@@ -4334,8 +4334,8 @@ function mpCol(){if(MP.px==null){MP.lv=0;return}const x0=MP.px,y0=MP.py,lv=MP.lv
 const MPCH=/[A-Z0-9ĄĆĘŁŃÓŚŹŻ .,!?:;'"()\-_+*\/=%#<>]/;
 function mpSay(id,n,t,c){MP.chat.push({n,t,c});if(MP.chat.length>4)MP.chat.shift();MP.bub[id]={s:t,t:T};if(A)o(A.currentTime,1200,.05,.05,'square',1600)}
 function mpChat(t){t=t.trim().slice(0,48);if(!t)return;if(MP.host){const c=MP.spec?-1:CHR;mpSay(0,mpNick,t,c);mpAllSend({t:'ch',id:0,n:mpNick,s:t,c})}else mpSend(null,{t:'ch',s:t})}
-function mpTypeKey(e){const c=e.code;if(c=='Enter'){mpChat(MP.typ);MP.typ=null}else if(c=='Escape')MP.typ=null;else if(c=='Backspace')MP.typ=MP.typ.slice(0,-1);else{const ch=(e.key||'').toUpperCase();if(ch.length==1&&MPCH.test(ch)&&MP.typ.length<48)MP.typ+=ch}return 1}
-function mpKey(e){const c=e.code;if(MP.typ!=null)return mpTypeKey(e);if(c=='Enter'){if(!e.repeat){MP.typ='';for(const q in k)k[q]=0;m.l=m.r=0}return 1}/* ENTER = czat */if(c=='KeyO'){if(MP.ph=='lobby'&&!e.repeat)mpGo();return 1}/* O = start (host) */if(MP.spec&&c!='KeyC'&&c!='Backspace'&&!['KeyF','KeyL','KeyU','KeyI'].includes(c))return!/^(Key[WASD]|Arrow)/.test(c);if(c=='KeyP')return MP.ph!='lobby'||MP.dead?1:0;/* godmode tylko w pałacu */if(['Equal','NumpadAdd','KeyO'].includes(c))return 1;if(['KeyF','KeyL','KeyU','KeyI'].includes(c))return 0;
+function mpTypeKey(e){const c=e.code=='NumpadEnter'||(e.key=='Enter'&&!e.code)?'Enter':e.code;if(c=='Enter'){mpChat(MP.typ);MP.typ=null}else if(c=='Escape')MP.typ=null;else if(c=='Backspace')MP.typ=MP.typ.slice(0,-1);else{const ch=(e.key||'').toUpperCase();if(ch.length==1&&MPCH.test(ch)&&MP.typ.length<48)MP.typ+=ch}return 1}
+function mpKey(e){const c=e.code=='NumpadEnter'||(e.key=='Enter'&&!e.code)?'Enter':e.code;if(MP.typ!=null)return mpTypeKey(e);if(c=='Enter'){if(!e.repeat){MP.typ='';for(const q in k)k[q]=0;m.l=m.r=0}return 1}/* ENTER = czat */if(c=='KeyO'){if(MP.ph=='lobby'&&!e.repeat)mpGo();return 1}/* O = start (host) */if(MP.spec&&c!='KeyC'&&c!='Backspace'&&!['KeyF','KeyL','KeyU','KeyI'].includes(c))return!/^(Key[WASD]|Arrow)/.test(c);if(c=='KeyP')return MP.ph!='lobby'||MP.dead?1:0;/* godmode tylko w pałacu */if(['Equal','NumpadAdd','KeyO'].includes(c))return 1;if(['KeyF','KeyL','KeyU','KeyI'].includes(c))return 0;
  if(MP.dead||MP.endT)return!/^(Key[WASD]|Arrow)/.test(c);
  if(MP.ph=='fight')return c=='Enter';
  if(SKK.includes(c)&&c!='KeyC')return 1;
@@ -4344,7 +4344,7 @@ function mpKey(e){const c=e.code;if(MP.typ!=null)return mpTypeKey(e);if(c=='Ente
  if(!MP.host)return 0;
  if(c=='KeyE'){if(!e.repeat){MP.bty=(MP.bty+1)%6;mblip(0)}return 1}/* E = następny boss, Q i cyfry zostają dla broni */
  if(c=='KeyT'){if(!e.repeat){MP.dif=MP.dif%3+1;mblip(1)}return 1}if(c=='KeyY'){if(!e.repeat){MP.mode^=1;mblip(1)}return 1}return 0}
-onkeydown=e=>{if(MP.on&&sc=='play'&&mpKey(e)){e.preventDefault();return}_mpKd(e)};
+onkeydown=e=>{if(MP.on&&(sc=='play'||sc=='dead')&&mpKey(e)){e.preventDefault();return}_mpKd(e)};
 onblur=()=>{if(MP.on){for(const q in k)k[q]=0;m.l=m.r=0;return}_mpBlur()};
 /* --- pętla: tik sieci po klatce gry; karta w tle: logika dalej co 40 ms (rAF w tle stoi) --- */
 function mpTick(dt){if(!MP.on)return;pz=0;
