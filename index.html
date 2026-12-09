@@ -5737,7 +5737,7 @@ function mpsyTop(){if(LF&&(T*4|0)%3)return;const H=lc.canvas.height,n=1+(hs(T*12
   const sh=Math.round((hs(T*12|0,i+5)-.5)*30);g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(lc.canvas,0,y,lc.canvas.width,h,sh,y,lc.canvas.width,h);g.restore()}
  const tt=EN_()?'PSYCHOSIS · P = OFF':'PSYCHOZA · P = WYŁĄCZ';if((T*2|0)%4)tx(tt,-UX+6,4,(T*8|0)%2?'#ff2fd0':'#ff2040',8,0,'#000')}
 {const _mk=menuKey;menuKey=function(e){if(e.code=='KeyP'&&!e.repeat&&MPSOK.includes(ms)){au();MPSY^=1;mblip(MPSY);return}_mk(e)}}
-{const _mu=mus;mus=function(){if(sc=='title'&&MPSY){if(!mpsE)mpsE=1;ps=130}else if(mpsE){mpsE=0;if(sc=='title'||!MPSY)ps=0;if(sc!='title')ps=0}return _mu()}}
+{const _mu=mus;mus=function(){if(sc!='title'&&!GP.on&&c.style.cursor=='none')c.style.cursor='';/* poza menu wraca celownik CSS (crosshair) */if(sc=='title'&&MPSY){if(!mpsE)mpsE=1;ps=130}else if(mpsE){mpsE=0;if(sc=='title'||!MPSY)ps=0;if(sc!='title')ps=0}return _mu()}}
 let eLT=0;{const _pt=ptitle;ptitle=function(){_pt();if(MPSY)mpsyTop();const on=!window.MOBX&&!GP.on,cur=on?'none':'';if(c.style.cursor!==cur)c.style.cursor=cur;if(on){const dt=N(.05,T-eLT);eyeCur(dt)}eLT=T}}
 /* [CYBERPIEKŁO] trudności multi 4-6: tempo AI bossa 2/2,35/2,7 (MPDS), HP bossa +40%/+80%/+120%, posiłki max 3 (od 2. fazy), zwykli wrogowie trudniejsi przez rooms=(dif-1)*6 */
 {const _sb=spawnBoss;spawnBoss=function(ty,x,y){const r=_sb(ty,x,y);if(MP.on&&MP.dif>3&&BOSS){BOSS.hp=BOSS.mhp=Math.round(BOSS.mhp*(1+(MP.dif-3)*.4))}return r}}
