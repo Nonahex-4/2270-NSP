@@ -296,6 +296,10 @@ function mzBell(t,s,v){for(const[h,g2]of[[0,1],[12,.5],[19,.3],[28,.18]])mzV(t,m
 function mzBox(t,s,d,v){mzV(t,mzF(s),d,v,'triangle',MZ.ob,{e:'g',r:.012,lfo:0,snd:MZ.rvIn});mzV(t,mzF(s+12),d*.5,v*.35,MZ.pw12,MZ.ob,{e:'g',r:.008,lfo:0})}
 /* --- bas funkowy (slap): filtr otwiera się i zamyka, plus klik ataku --- */
 function mzSlap(t,s,d,v){const f=mzF(s);mzV(t,f,d,v,'sawtooth',MZ.sb,{f:400,f2:2600,fd:.035,q:7,e:'g',r:.02});mzV(t,f*2,.035,v*.45,'square',MZ.sb,{f:3200,e:'g',r:.008,lfo:0})}
+/* [METAL] gitara prowadząca (przester z szyny gitarowej, glide jak lead) i chór śpiewający motyw */
+function mzGLd(t,s,d,v,pos){const f=mzF(s),sf=MZ.lf&&pos-MZ.lpos<=2?MZ.lf:0,o={e:'g',r:.03,a:.004,lfo:0,f:3600,q:1.2,sf,st:.03,snd:MZ.rvIn};
+ mzV(t,f,d,v,'sawtooth',MZ.gb,{...o,dt:-6});mzV(t,f*2,d,v*.3,'square',MZ.gb,{...o,dt:5})}
+function mzChoL(t,s,d,v){for(const[k,dt]of[[0,-7],[0,7],[-12,0]])mzV(t,mzF(s+k),d,v,'sawtooth',MZ.ob,{a:N(.09,d*.2),e:'g',r:d*.3,f:1500,q:1.3,dt,lfo:0,snd:MZ.rvIn})}
 const BMZ=[
 /* 0 NIGDYWIESZCZKA: symfoniczny black metal z horrorem - blast beat, tremolo, smyczki, pozytywka, kotły */
 {bpm:178,bl:16,key:0,drv:2.2,bg:1.8,lp:5400,rv:0.5,
@@ -316,13 +320,13 @@ const BMZ=[
     {b:4,rt:[-4,-4,-5,0],dr:'dm',gt:'chug',rf:'0 . 0 0 . 0 0 0 . 0 . 0 3 1 0 .',ld:1}],
  o:[0,0,1,2,0,3,1,2],o2:[0,3,1,3,0,2,3,1]},
 /* 2 KODOŻERCA: cybergrind / drum'n'bass - połamany breakbeat, stuttery, gitara jako warstwa, syntetyczny lead */
-{bpm:174,bl:16,key:0,drv:1.9,bg:1.8,lp:6000,rv:0.18,
+{bpm:174,bl:16,key:0,drv:2.9,bg:2.1,lp:5000,rv:0.2,gl:1,/* [METAL] melodia bez zmian; barwa: przester, palm mute, podwójna stopa, lead na gitarze */
  L:['0 . 0 . 3 . . 0 . 5 . 3 . 0 . . 7 . 5 . 3 . . 0 . 3 . . 5 . 3 .',
     '12 . 10 . 7 . . 5 . 3 . 5 . 7 . . 12 . 15 . 14 . 12 . 10 . 7 . 5 . . .'],
- s:[{b:4,rt:[0,0,-2,-5],dr:'brk',rb:'0 . . 0 . . 0 . 0 . . 0 . 0 . .',sub:1,ld:0,ldo:12,orn:'glit'},
-    {b:4,rt:[0,0,-2,3],dr:'brk',gt:'chug',rf:'0 . 0 . . 0 0 . 0 . . 0 0 . 3 .',sub:1,ld:0,ldo:12,ld2:12,orn:'glit'},
-    {b:2,rt:[0,-5],dr:'half',gt:'open',sub:1,orn:'glit',cy:'3 . . . . . 2 . . . . . . . . .'},
-    {b:4,rt:[-5,-5,3,0],dr:'brk',gt:'gal',rf:'0 0 . 0 . 0 . 0 0 . 0 . 0 3 5 .',sub:1,ld:1,ldo:12}],
+ s:[{b:4,rt:[0,0,-2,-5],dr:'brkm',gt:'chug',rf:'0 . . 0 . . 0 . 0 . . 0 . 0 . .',gv:.065,sub:1,ld:0,ldo:12},
+    {b:4,rt:[0,0,-2,3],dr:'brkm',gt:'chug',rf:'0 . 0 . . 0 0 . 0 . . 0 0 . 3 .',gv:.065,sub:1,ld:0,ldo:12,ld2:12,cy:'2 . . . . . . . 2 . . . . . . .',cyo:1},
+    {b:2,rt:[0,-5],dr:'half',gt:'open',sub:1,cy:'3 . . . . . 2 . . . . . . . . .'},
+    {b:4,rt:[-5,-5,3,0],dr:'brkm',gt:'gal',rf:'0 0 . 0 . 0 . 0 0 . 0 . 0 3 5 .',gv:.065,sub:1,ld:1,ldo:12}],
  o:[0,1,0,1,2,3,1,2],o2:[1,3,1,3,2,1,3,1]},
 /* 3 ARACHNOKS: szybki walc (3/4) cyrkowo-metalowy - funkowy slap, blachy, skaczący motyw */
 {bpm:170,bl:12,key:0,drv:2.1,bg:1.8,lp:5600,rv:0.2,
@@ -342,14 +346,14 @@ const BMZ=[
     {b:4,rt:[-5,-5,1,0],dr:'d6',gt:'gal',rf:'0 . 0 . 0 . 0 . 0 . 3 1',pd:'org',ld:1,orn:'brass'}],
  o:[0,0,1,1,2,3,1,2],o2:[1,3,1,3,2,1,3,1]},
 /* 5 CYBERHASTUR: industrialny symfoniczny black metal - ciężki groove, organy, zimne smyczki (czeka na BIMPL[5]=1) */
-{bpm:138,bl:16,key:0,drv:2.4,bg:1.9,lp:4800,rv:0.4,
- L:['0 . 1 . 4 . 5 . 7 . 5 . 4 . 1 . 0 . . 7 . 8 . 7 . 5 . 4 . 1 . .',
-    '12 . . 11 . 8 . 7 . 8 . 11 . 12 . 13 . 12 . 8 . 7 . 5 . 4 . 1 . 0 . .'],
- s:[{b:4,rt:[0,0,1,-4],dr:'march',gt:'chug',rf:'0 . . 0 . 0 . . 0 . . 0 . 0 1 .',pd:'org'},
-    {b:4,rt:[0,1,5,4],dr:'dm',gt:'gal',rf:'0 . 0 0 . 0 0 . 0 . 0 0 1 . 4 0',pd:'str',ld:0},
-    {b:2,rt:[0,-5],dr:'half',gt:'open',pd:'cho',orn:'bell',tim:1},
-    {b:4,rt:[-4,-4,1,0],dr:'march',gt:'chug',rf:'0 . . 0 . 0 . . 0 . . 0 . 0 1 .',pd:'org',ld:1,orn:'brass'}],
- o:[0,1,0,1,2,3,1,2],o2:[1,3,1,3,2,1,3,1]}];
+{bpm:120,bl:16,key:0,drv:2.9,bg:2.1,lp:4600,rv:0.62,gl:1,/* [METAL] symfoniczny metal: chór śpiewa motyw (lc), organy, smyczki, ciężkie riffy z podwójną stopą; własna melodia (moll harmoniczny) */
+ L:['0 . . . 3 . . . 7 . . 8 7 . . . 5 . . . 3 . 2 . 0 . . . -1 . . .',
+    '12 . 11 . 12 . 15 . 14 . 12 . 11 . 8 . 7 . 8 . 11 . 12 . 15 . 14 . . . . .'],
+ s:[{b:4,rt:[0,-4,-2,-5],dr:'half',gt:'open',pd:'org',ld:0,lc:1,orn:'bell',tim:1},
+    {b:4,rt:[0,0,-4,-5],dr:'dm',gt:'chug',rf:'0 0 . 0 0 . 0 . 0 0 . 0 1 . 0 .',gv:.065,pd:'str'},
+    {b:4,rt:[0,-4,-2,-5],dr:'dm',gt:'gal',rf:'0 . 0 0 0 . 0 0 0 . 0 0 1 . 0 0',pd:'cho',ld:0,lc:1,orn:'brass',cy:'3 . . . 1 . . . 2 . . . 1 . . .'},
+    {b:4,rt:[-4,-2,0,0],dr:'march',gt:'chug',rf:'0 0 . 0 0 . 0 . 0 0 . 0 1 . 0 .',gv:.065,pd:'org',ld:1,ldo:12,tim:1}],
+ o:[0,1,2,1,3,2,0,2],o2:[1,2,3,2,1,2,3,2]}];
 /* kolejność sekcji rozpisana na takty (osobna dla fazy 1 i 2) */
 function mzBMap(P,f2){const m=[],o=f2&&P.o2?P.o2:P.o;for(const si of o)for(let b=0;b<P.s[si].b;b++)m.push([si,b]);return m}
 /* wejście / wyjście z tematu bossa: zawsze na ćwierćnucie, z uderzeniem blachy (wejście) lub zamiatającym filtrem (wyjście) */
@@ -376,6 +380,8 @@ function mzBoss(t,sp,I1,I2,I3,f2){const Z=MZ,P=BMZ[Z.set-1],bl=P.bl;
   else if(dr=='brk'){if(q==0||q==10){mzKickM(t,.95);mzDuck(t,.58,sp)}
    if(q==4||q==12)mzSnrM(t,.6);else if(q==7||q==14)mzSnrM(t,.3);
    if(q%2==1)mzHat(t,.028,0);if(q==15)mzSnrM(t+sp/2,.2);if(acc)mzRide(t,.035)}
+  else if(dr=='brkm'){const bst=br%2==1;if(bst?q%2==0:(q==0||q==2||q==8||q==10||q==11)){mzKickM(t,.9);if(q==0||q==8)mzDuck(t,.58,sp)}/* [METAL] breakbeat + podwójna stopa w co drugim takcie */
+   if(q==4||q==12)mzSnrM(t,.62);else if(q==7||q==14)mzSnrM(t,.28);if(acc)mzRide(t,.06);else mzHat(t,.025,0)}
   else if(dr=='half'){if(q==0||q==half){mzKickM(t,1);mzDuck(t,.5,sp)}if(q==half)mzSnrM(t,.7);if(first)mzChina(t,.22)}
   else if(dr=='march'){if(q==0||q==half){mzKickM(t,.98);mzDuck(t,.58,sp)}if(q==4||q==12)mzSnrM(t,.6);mzHat(t,q%2?.022:.05,0)}
   else if(dr=='w3'){if(q==0){mzKickM(t,.98);mzDuck(t,.58,sp)}if(q==4||q==8)mzSnrM(t,q==4?.55:.4);mzHat(t,q%2?.025:.055,0)}
@@ -400,9 +406,10 @@ function mzBoss(t,sp,I1,I2,I3,f2){const Z=MZ,P=BMZ[Z.set-1],bl=P.bl;
  /* MOTYW PRZEWODNI (od 67% psychozy dublowany oktawę wyżej) */
  if(S.ld!=null&&!dead){const LP=S._l||(S._l=mzP(P.L[S.ld])),i=(br&1)*bl+q,n=LP[i%LP.length],o2=S.ldo||0;
   if(n!=null){let k=1;while(k<4&&LP[(i+k)%LP.length]==null)k++;const cf=1700+I2*2400+I3*1600,b0=36+o2+rt+n;
-   mzLead(t,b0,k*sp*.95,.05,cf,pos);
-   if(S.ld2!=null)mzLead(t,b0+S.ld2,k*sp*.9,.028,cf*1.1,pos);/* stała harmonia, np. tryton = demonicznie */
-   if(I2>.35)mzLead(t,b0+12,k*sp*.9,.025*I2,cf*1.2,pos);
+   const LD=(b,d,v,c)=>S.lc?mzChoL(t,b,d,v*.6):P.gl?mzGLd(t,b,d,v*.9,pos):mzLead(t,b,d,v,c,pos);/* [METAL] lc = chór, gl = gitara prowadząca */
+   LD(b0,k*sp*.95,.05,cf);
+   if(S.ld2!=null)LD(b0+S.ld2,k*sp*.9,.028,cf*1.1);/* stała harmonia, np. tryton = demonicznie */
+   if(I2>.35)LD(b0+12,k*sp*.9,.025*I2,cf*1.2);
    Z.lf=mzF(b0);Z.lpos=pos+k}}
  /* ZDOBIENIA */
  const orn=S.orn;
@@ -2716,7 +2723,7 @@ function uiAbout(){head('O GRZE');
  L.forEach((r,i)=>{if(r[0]){const t=!LF&&hs(T*10|0,i+50)<.015?scr(TR(r[0]),.3):r[0];tx(t,26,68+i*11,r[1],8,0,null)}});backBtn()}
 function ptitle(){g.fillStyle='#10002a';g.fillRect(-UX,0,LW,LH);dfill('#1a0a30',.25);flr();eyeRing();
  const cx=m.sx,cy=m.sy;for(let i=0;i<EY.length;i++){if(ms!='main'&&i!=1&&i!=3&&i!=5)continue;const e=EY[i];pe(e[0],e[1],hs(i,(T*.7|0)+3)>.42,N(2,M(-2,(cx-e[0])/30)),N(1,M(-1,(cy-e[1])/30)))}
- post(.35+.15*Math.sin(T*1.7),0);
+ if(window.MPSY)mpsyBg();post(window.MPSY?1.3+.35*Math.sin(T*2.3):.35+.15*Math.sin(T*1.7),0);/* [MENU PSYCHOZA] P */
  if(ms=='main')uiMain();else if(ms=='sel')uiSel();else if(ms=='ctrl')uiCtrl();else if(ms=='skl')uiSkl();else if(ms=='opt')uiOpt();else uiAbout();
  const lt=T-mT0;if(lt<.22)dfill('#ff2fd0',(.22-lt)*3)}
 /* ===== [CYBERCZARY] 7 umiejętności Z X C V B N M, aktywne tylko przy psychozie >= 67% =====
@@ -5695,6 +5702,43 @@ function jDraw(){const on=MJB>0&&MJB<JBS,hv=inr(JR),k=T-MJT,pop=k<.25?Math.round
 {const _um=uiMain;uiMain=function(){jDraw();_um()}}
 {const _mc=menuClick;menuClick=function(e){if(jOn()&&!e.button&&inr(JR)){jNext();return}_mc(e)}}
 {const _mk=menuKey;menuKey=function(e){if(jOn()&&e.code=='KeyJ'){jNext();return}_mk(e)}}
+/* [OKO KURSOR] w menu (sc=='title') zamiast kursora systemowego: pikselowe oko w stylu latających oczu, środek = punkt kliknięcia.
+   Źrenica śledzi ruch / patrzy na przycisk pod kursorem, przy najechaniu rozszerza się, tęczówka różowieje, rzęsy + poświata; mruga, mruży przy kliknięciu, smuga za ruchem. Telefon i pad: bez zmian. */
+const EO={x:160,y:100,lx:0,ly:0,tx:0,ty:0,bl:3,cl:-9,tr:[],sT:0,sx:0,sy:0};
+addEventListener('mousedown',()=>{EO.cl=T});
+const eHov=()=>{const L=[];if(ms=='main'){for(let i=0;i<MI.length;i++)L.push(mrect(i));L.push(JR)}else if(ms=='sel'){for(let i=0;i<SLOT.length;i++)L.push(SLR(i));L.push(BTN,BACK)}else if(ms=='opt'){for(let i=0;i<OPT.length;i++)L.push(ORC(i));L.push(BACK)}else L.push(BACK);return L.find(r=>inr(r))};
+function eyeCur(dt){const X=Math.round(m.sx),Y=Math.round(m.sy),K='#07050c',h=eHov();
+ const vx=X-EO.x,vy=Y-EO.y;EO.x=X;EO.y=Y;if(vx||vy)EO.tr.unshift([X,Y,T]);EO.tr=EO.tr.filter(q=>T-q[2]<.18).slice(0,6);
+ if(h){EO.tx=N(4,M(-4,(h[0]+h[2]/2-X)/8));EO.ty=N(2,M(-2,(h[1]+h[3]/2-Y)/6))}else if(Math.abs(vx)+Math.abs(vy)>1){EO.tx=N(4,M(-4,vx*.8));EO.ty=N(2,M(-2,vy*.6));EO.sT=T}
+ else if(T-EO.sT>1.1){EO.sT=T;EO.tx=(R()-.5)*6;EO.ty=(R()-.5)*3}/* sakkady w bezruchu */
+ const kk=N(1,dt*14);EO.lx+=(EO.tx-EO.lx)*kk;EO.ly+=(EO.ty-EO.ly)*kk;
+ EO.bl-=dt;if(EO.bl<-.14)EO.bl=2.2+R()*3;const bk=EO.bl<0?1-Math.abs(EO.bl+.07)/.07:0,ck=T-EO.cl<.14?1-(T-EO.cl)/.14:0,op=M(.12,1-M(bk,ck*.7));
+ for(let i=EO.tr.length-1;i>0;i--){const q=EO.tr[i],a=1-(T-q[2])/.18;ell(q[0],q[1],7*a+1,3*a+.5,dp(i%2?'#00e5ff':'#ff2fd0',Math.round(a*7)))}/* smuga */
+ if(h){ell(X,Y,16,10,dp('#ff2fd0',(T*6|0)%2?4:3));for(const[a,b]of[[-7,-1],[-3,-2],[1,-2],[5,-1]]){const lx=X+a*1.3,ly=Y-Math.round(6*op)-1;ln(lx,ly,lx+a*.4,ly-3+(b>-2?1:0),K);rc(lx+a*.4,ly-3+(b>-2?1:0),1,1,'#ff2fd0')}}/* poświata i rzęsy */
+ const RX=10,RY=6*op;ell(X,Y,RX+1,RY+1.2,K);
+ if(op<.3){rc(X-9,Y,19,1,'#ff2fd0');rc(X-6,Y+1,13,1,'#7a1890');return}/* zamknięte */
+ ell(X,Y,RX,RY,'#f4eef8');for(let x2=-7;x2<=7;x2++)if(Math.abs(x2)>3)rc(X+x2,Y+Math.round(RY*.6),1,1,'#d4c4e8');
+ for(const[a,b,c2]of[[-8,0,1],[-7,1,0],[8,0,1],[7,-1,0],[-9,0,0]])if(Math.abs(b)<=RY-1)rc(X+a,Y+b,1,1,c2?'#ff2040':'#ff9ab8');/* żyłki */
+ const ix=Math.round(X+EO.lx),iy=Math.round(Y+EO.ly),ir=h?4:3.6,c1=h?'#ff2fd0':'#00e5ff',c2=h?'#7a1890':'#1a7aa8',c3=h?'#ffd0f4':'#9af0ff';
+ for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=dx*dx+dy*dy,px=ix+dx,py=iy+dy;if(d>ir*ir||((px-X)*(px-X))/(RX*RX)+((py-Y)*(py-Y))/(RY*RY)>.92)continue;rc(px,py,1,1,d>(ir-1.2)*(ir-1.2)?c2:dy>1?c3:c1)}/* tęczówka przycięta do białka */
+ const pw=h?3:1,ph=h?3:N(3,Math.round(RY)-1);rc(ix-(pw>>1),iy-(ph>>1),pw,ph,K);if(!h&&ph>2)rc(ix,iy,1,1,'#ff2040');rc(ix-2,iy-2,1,1,'#ffffff');/* źrenica: szpara, przy najechaniu okrągła */
+ rc(X-6,Y-Math.round(RY),13,1,h?'#ff2fd0':'#7a1890');rc(X-RX+1,Y,1,1,K);rc(X+RX-1,Y,1,1,K)}/* powieka górna (neon) + kąciki */
+/* [MENU PSYCHOZA] P w menu = ekran jak przy psychozie 130% (zniekształcenia post, rój oczu, pierścienie, glitch pasów, muzyka w trybie psychozy przez ps); szybkie P-P wyłącza.
+   Przyciski i teksty zostają czytelne (post działa pod UI, glitch pasów omija środek). Tylko na ekranach bez pól tekstowych. */
+var MPSY=0;let mpsP=-9,mpsE=0;
+const MPSOK=['main','sel','opt','ctrl','skl','about','ach'];
+function mpsyBg(){const cx=m.sx,cy=m.sy;
+ for(let i=0;i<3;i++){const r=((T*40+i*60)%180)+6;rng(CX,CY,r,(i+(T*3|0))%2?'#ff2fd0':'#00e5ff',6)}/* pierścienie z centrum */
+ for(let i=0;i<22;i++){const sl=(T*.5+hs(i,7))|0,x=Math.round(-UX+8+hs(i,sl)*(LW-16)),y=Math.round(10+hs(i+40,sl)*194),ph=(T*.5+hs(i,7))%1;if(ph>.85)continue;
+  pe(x,y,hs(i,(T*1.3|0)+i)>.3,N(2,M(-2,(cx-x)/30)),N(1,M(-1,(cy-y)/30)))}/* rój oczu śledzi kursor */
+ if(hs(T*6|0,77)<.3){const t2=TR(WH[hs(T*.7|0,5)*WH.length|0]);tx(t2,-UX+4+hs(T*6|0,3)*(LW-8-t2.length*6),Math.round(hs(T*6|0,4)*200),'#9a1838',8,0,null)}}/* szept migający w tle */
+function mpsyTop(){if(LF&&(T*4|0)%3)return;const H=lc.canvas.height,n=1+(hs(T*12|0,1)*3|0);
+ for(let i=0;i<n;i++){const y=Math.round(hs(T*12|0,i+2)*H),h=1+(hs(T*12|0,i+9)*4|0);if(Math.abs(y-H*.62)<H*.18)continue;/* środek z przyciskami bez glitchu */
+  const sh=Math.round((hs(T*12|0,i+5)-.5)*30);g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(lc.canvas,0,y,lc.canvas.width,h,sh,y,lc.canvas.width,h);g.restore()}
+ const tt=EN_()?'PSYCHOSIS · P = OFF':'PSYCHOZA · P = WYŁĄCZ';if((T*2|0)%4)tx(tt,-UX+6,4,(T*8|0)%2?'#ff2fd0':'#ff2040',8,0,'#000')}
+{const _mk=menuKey;menuKey=function(e){if(e.code=='KeyP'&&!e.repeat&&MPSOK.includes(ms)){au();MPSY^=1;mblip(MPSY);return}_mk(e)}}
+{const _mu=mus;mus=function(){if(sc=='title'&&MPSY){if(!mpsE)mpsE=1;ps=130}else if(mpsE){mpsE=0;if(sc=='title'||!MPSY)ps=0;if(sc!='title')ps=0}return _mu()}}
+let eLT=0;{const _pt=ptitle;ptitle=function(){_pt();if(MPSY)mpsyTop();const on=!window.MOBX&&!GP.on,cur=on?'none':'';if(c.style.cursor!==cur)c.style.cursor=cur;if(on){const dt=N(.05,T-eLT);eyeCur(dt)}eLT=T}}
 /* [CCYBERSPEEDD] gra też w 4 sektorach bojowych budynku, którego arena należy do CYBERHASTURA (BARENA==5); tylko przed nim */
 const hasPre=()=>{if(sc!='play'||(MP.on&&MP.ph=='lobby')||stg>=SPB-1)return 0;const D=MAPS[BV*SPB+SPB-1];return D&&BARENA[D.n]==5};
 {const _mu=mus;mus=function(){const tr=sc=='title'?MJB:hasPre()?4:0;JBB=tr>=5&&tr<JBS?tr-4:0;if(!tr||JBB)return _mu();if(!A||!MZ.ok||tr>=JBS)return;const P=JBP[tr];if(jbL!=tr+10){jbL=tr+10;jbS=0;jbT=0}
