@@ -415,8 +415,8 @@ function mzBoss(t,sp,I1,I2,I3,f2){const Z=MZ,P=BMZ[Z.set-1],bl=P.bl;
  return sp}
 function mus(){const I1=mzC((ps-30)/36),I2=mzC((ps-66)/34),I3=mzC((ps-100)/100),Z=MZ;
  /* [BOSS] zestaw wynika wyłącznie z odczytu stanu gry (bez ingerencji w kod gry); zmiana wchodzi na ćwierćnucie */
- const want=(sc=='play'&&BOSS&&!BOSS.dead)?N(BMZ.length,BOSS.ty+1):0;/* CTHULHU dzieli temat z CYBERHASTUREM */if(want!==Z.set&&Z.q!==want)Z.q=want;
- const P=Z.set?BMZ[Z.set-1]:null,f2=!!(BOSS&&BOSS.f2);
+ const want=window.JBB?JBB:(sc=='play'&&BOSS&&!BOSS.dead)?N(BMZ.length,BOSS.ty+1):0;/* [SZAFA BOSSY] JBB = temat bossa z szafy grającej *//* CTHULHU dzieli temat z CYBERHASTUREM */if(want!==Z.set&&Z.q!==want)Z.q=want;
+ const P=Z.set?BMZ[Z.set-1]:null,f2=!window.JBB&&!!(BOSS&&BOSS.f2);
  bpm=P?Math.round(P.bpm*(f2?1.045:1)+I3*4):134+I2*6+I3*6+(ovd>0?4:0);/* eksploracja 134 BPM; temat bossa ma własne tempo, faza 2 +4,5% */
  pul=P?bpm/2:bpm;/* [BŁYSKI] puls podłogi: w temacie bossa na półnuty (0,6-0,75 Hz zamiast 2,3-3,1), żeby posadzka nie migała nerwowo */
  if(!A||!Z.ok)return;mzEvents();const now=A.currentTime;if(nt<now-.2)nt=now+.05;
@@ -5007,13 +5007,15 @@ for(const[q,e]of[['POKOJE','ROOMS'],['POKOJE (LISTA)','ROOMS (LIST)'],['SZUKANIE
 const EN_=()=>LANG=='en';
 /* --- obiekty pałacu (px świata): kanapy (oparcie od dołu) i szafa grająca --- */
 const MPSOFA=[[150,318,60,16],[392,318,60,16]],MPJB=[476,304,22,30],
- JBN=[['MUZYKA PAŁACU','PALACE MUSIC'],['NEONOWA ARKOLOGIA','NEON ARCOLOGY'],['MOSH PIT 2270','MOSH PIT 2270'],['SZUM POKOJU ZERO','ROOM ZERO HUM'],['CCYBERSPEEDD','CCYBERSPEEDD'],['CISZA','SILENCE']];
+ JBN=[['MUZYKA PAŁACU','PALACE MUSIC'],['NEONOWA ARKOLOGIA','NEON ARCOLOGY'],['MOSH PIT 2270','MOSH PIT 2270'],['SZUM POKOJU ZERO','ROOM ZERO HUM'],['CCYBERSPEEDD','CCYBERSPEEDD'],...BMZ.map((_,i)=>['BOSS: '+BOSSN[i],'BOSS: '+BOSSN[i]]),['CISZA','SILENCE']];
+/* [SZAFA BOSSY] płyty 5..JBS-1 = tematy bossów (JBB = numer zestawu BMZ dla mus), JBS = cisza, JBC = liczba płyt */
+const JBS=JBN.length-1,JBC=JBN.length;var JBB=0;
 const mpInR=(x,y,r,m2)=>x>=r[0]-m2&&x<=r[0]+r[2]+m2&&y>=r[1]-m2&&y<=r[1]+r[3]+m2;
 const mpNearJB=()=>MP.ph=='lobby'&&(MP.lv|0)==0&&mpInR(p.x/3,p.y/3,MPJB,14),mpNearSofa=()=>MP.ph=='lobby'&&(MP.lv|0)==0&&MPSOFA.find(r=>mpInR(p.x/3,p.y/3,r,14));
 {const _ok=mpOk;mpOk=function(x,y,lv){if(!lv){const X=x/3,Y=y/3;if(mpInR(X,Y,MPJB,4)||MPSOFA.some(r=>mpInR(X,Y,r,4)))return 0}return _ok(x,y,lv)}}
 function mpSofaD(r){const[x,y,w,h]=r;rc(x-1,y-1,w+2,h+2,'#000');rc(x,y,w,h,'#5a0a1e');rc(x,y+h-6,w,6,'#3a0614');rc(x,y,4,h,'#3a0614');rc(x+w-4,y,4,h,'#3a0614');
  for(let i=0;i<3;i++){const cx=x+5+i*17;rc(cx,y+2,16,h-9,'#7a1430');rc(cx,y+2,16,1,'#c83a62');rc(cx+15,y+2,1,h-9,'#3a0614')}rc(x,y+h-6,w,1,'#ff2fd0');rc(x+2,y+h-3,w-4,1,'#ffcc66')}
-function mpJBD(){const[x,y,w,h]=MPJB,on=MP.jb>0&&MP.jb<5,t=T;rc(x-1,y-1,w+2,h+2,'#000');rc(x,y,w,h,'#1a0410');rc(x+2,y-3,w-4,4,'#1a0410');rc(x+3,y-4,w-6,1,'#ff2fd0');
+function mpJBD(){const[x,y,w,h]=MPJB,on=MP.jb>0&&MP.jb<JBS,t=T;rc(x-1,y-1,w+2,h+2,'#000');rc(x,y,w,h,'#1a0410');rc(x+2,y-3,w-4,4,'#1a0410');rc(x+3,y-4,w-6,1,'#ff2fd0');
  for(let i=0;i<4;i++){const c=on?VC[((t*6|0)+i)%5]:'#4a1a30';rc(x+1+i,y+2,1,h-4,c);rc(x+w-2-i,y+2,1,h-4,c)}
  rc(x+6,y+4,10,7,'#05030a');rc(x+7,y+5,8,5,on?'#ffe066':'#3a2a10');for(let j=0;j<4;j++)rc(x+6,y+14+j*3,10,2,on?(j==((t*8|0)%4)?'#00e5ff':'#3a0a20'):'#2a0a18');
  if(on)for(let i=0;i<3;i++){const a=(t*.7+i/3)%1,nx=Math.round(x+w/2+Math.sin(a*9+i)*6),ny=Math.round(y-10-a*22);for(let j=0;j<MPNT.length;j++)for(let ii=0;ii<6;ii++)if(MPNT[j][ii]=='#')rc(nx-3+ii,ny+j,1,1,VC[i])}}
@@ -5028,10 +5030,10 @@ const JBP=[null,
  {bpm:78,pr:[0,5,-2,3],f(t,q,b,rt,sp){if(q==0||q==10)mzKick(t,.5);if(q==8)mzSnare(t,.12,0);if(q%2)mzHat(t,.02,0);if(q==0){mzOrg(t,12+rt,16*sp*.98,.026);mzOrg(t,19+rt,16*sp*.98,.016)}
   if(q==0||q==8)mzSub(t,12+rt,sp*6,.12);if((q==6||q==10||q==14)&&hs(b*16+q,7)<.6)mzBell(t,36+rt+[0,3,7,10,12][hs(b,q)*5|0],.032)}},
  {bpm:186,pr:[0,0,-2,3],f(t,q,b,rt,sp){if(q%4==0){mzKick(t,1);mzKickM(t,.55)}if(q%4==2)mzHat(t,.06,1);mzAcid(t,24+rt+[0,0,12,0,3,0,7,10][q%8],sp,.055,q%4==0?1:0,q%8==7?1:0,0)}}];
-{const _mu=mus;mus=function(){const tr=MP.on&&MP.ph=='lobby'?MP.jb|0:0;if(!tr)return _mu();if(!A||!MZ.ok||tr>=5)return;const P=JBP[tr];if(jbL!=tr){jbL=tr;jbS=0;jbT=0}
+{const _mu=mus;mus=function(){const tr=MP.on&&MP.ph=='lobby'?MP.jb|0:0;if(tr>=5&&tr<JBS){JBB=tr-4;return _mu()}if(!tr)return _mu();if(!A||!MZ.ok||tr>=JBS)return;const P=JBP[tr];if(jbL!=tr){jbL=tr;jbS=0;jbT=0}
  const now=A.currentTime;if(jbT<now-.2)jbT=now+.05;while(jbT<now+.15){const sp=60/P.bpm/4,q=jbS%16,b=jbS>>4;try{P.f(jbT,q,b,P.pr[b%4],sp)}catch(e){}jbS++;jbT+=sp}}}
-function jbNext(){const v=((MP.jb|0)+1)%6;if(MP.host)mpJb(v);else mpSend(null,{t:'jb',v});mblip(1)}
-function mpJb(v){MP.jb=((v|0)%6+6)%6}
+function jbNext(){const v=((MP.jb|0)+1)%JBC;if(MP.host)mpJb(v);else mpSend(null,{t:'jb',v});mblip(1)}
+function mpJb(v){MP.jb=((v|0)%JBC+JBC)%JBC}
 /* --- statystyki walki (ranking) --- */
 const mpS0=()=>({dm:0,k:0,dth:0,rv:0,hit:0,mv:0,ps:0,ch:0,pg:0,sk:0,ml:0,fd:-1,t0:T});
 /* tytuły: [klucz, PL, opis PL, EN, opis EN, miara, max/min, warunek] - przydział od góry, każdy tytuł raz */
@@ -5668,12 +5670,12 @@ const _hs=hudSmall;hudSmall=function(){_hs();if(!SC2||sc!='play')return;const L=
 /* ===== [SZAFA MENU] lewitująca szafa grająca w menu głównym, po lewej od przycisków: klik/dotyk (albo J) = następna płyta.
    Te same płyty i sekwencer co szafa w lobby pałacu (JBP, jbT/jbS/jbL); 0 = zwykła muzyka menu, 5 = cisza. Wybór w localStorage fh_mjb. ===== */
 {
-let MJB=0,MJT=-9,JC=null;try{MJB=(+localStorage.getItem('fh_mjb')||0)%6}catch(err){}
+let MJB=0,MJT=-9,JC=null;try{MJB=(+localStorage.getItem('fh_mjb')||0)%JBC}catch(err){}
 const JX=56,JY=110,JR=[JX-17,JY-8,34,62],JN0=['MUZYKA MENU','MENU MUSIC'],
  jOn=()=>sc=='title'&&ms=='main',jName=()=>{const n=MJB?JBN[MJB][EN_()?1:0]:JN0[EN_()?1:0];if(n.length<=15)return[n];const b=n.lastIndexOf(' ',15);return[n.slice(0,b),n.slice(b+1)]};
 EY[4]=[20,188];/* oko spod szafy przeniesione niżej */
-function jNext(){au();MJB=(MJB+1)%6;MJT=T;try{localStorage.setItem('fh_mjb',MJB)}catch(err){}mblip(1)}
-function jDraw(){const on=MJB>0&&MJB<5,hv=inr(JR),k=T-MJT,pop=k<.25?Math.round((.25-k)*12):0,bob=Math.round(Math.sin(T*1.8)*3),y=JY+bob-pop,x0=JX-13,K='#07050c';
+function jNext(){au();MJB=(MJB+1)%JBC;MJT=T;try{localStorage.setItem('fh_mjb',MJB)}catch(err){}mblip(1)}
+function jDraw(){const on=MJB>0&&MJB<JBS,hv=inr(JR),k=T-MJT,pop=k<.25?Math.round((.25-k)*12):0,bob=Math.round(Math.sin(T*1.8)*3),y=JY+bob-pop,x0=JX-13,K='#07050c';
  ell(JX,JY+51,11-bob*.6,2,dp('#05030a',10));ell(JX,JY+51,6-bob*.4,1,dp('#ff2fd0',on?4:2));/* cień na podłodze: mniejszy, gdy szafa wyżej */
  const G0=g;if(!JC){JC=document.createElement('canvas');JC.width=60;JC.height=64}const jq=JC.getContext('2d');jq.setTransform(1,0,0,1,0,0);jq.clearRect(0,0,60,64);jq.setTransform(1,0,0,1,30-JX,10-y);g=jq;/* [obrót] szafa rysowana na małej kanwie, potem obrócona o 15° w lewo bez wygładzania (ostre piksele) */
  if(on||hv)ell(JX,y+22,20,26,dp(hv?'#00e5ff':'#ff2fd0',on?(T*3%1<.5?3:2):2));/* poświata */
@@ -5689,13 +5691,13 @@ function jDraw(){const on=MJB>0&&MJB<5,hv=inr(JR),k=T-MJT,pop=k<.25?Math.round((
  g=G0;g.save();g.imageSmoothingEnabled=false;g.translate(JX,y+22);g.rotate(-PI/12);g.drawImage(JC,-30,-32);g.restore();
  if(on)for(let i=0;i<3;i++){const a=(T*.6+i/3)%1,nx=Math.round(JX+Math.sin(a*8+i*2)*9),ny=Math.round(y-4-a*26);if(a>.85&&(T*10|0)%2)continue;for(let j=0;j<6;j++)for(let ii=0;ii<6;ii++)if(MPNT[j][ii]=='#')rc(nx-3+ii,ny+j,1,1,VC[i])}/* nuty */
  if(hv)tx(EN_()?'JUKEBOX':'SZAFA GRAJĄCA',JX,JY-20,'#00e5ff',8,1,'#000');
- const L0=LANG;LANG='pl';jName().forEach((l,j)=>tx(l,JX,JY+56+j*9,MJB==5?'#6a5a8a':'#ff2fd0',8,1,'#000'));LANG=L0}
+ const L0=LANG;LANG='pl';jName().forEach((l,j)=>tx(l,JX,JY+56+j*9,MJB==JBS?'#6a5a8a':MJB>4?'#ff3a5a':'#ff2fd0',8,1,'#000'));LANG=L0}
 {const _um=uiMain;uiMain=function(){jDraw();_um()}}
 {const _mc=menuClick;menuClick=function(e){if(jOn()&&!e.button&&inr(JR)){jNext();return}_mc(e)}}
 {const _mk=menuKey;menuKey=function(e){if(jOn()&&e.code=='KeyJ'){jNext();return}_mk(e)}}
 /* [CCYBERSPEEDD] gra też w 4 sektorach bojowych budynku, którego arena należy do CYBERHASTURA (BARENA==5); tylko przed nim */
 const hasPre=()=>{if(sc!='play'||(MP.on&&MP.ph=='lobby')||stg>=SPB-1)return 0;const D=MAPS[BV*SPB+SPB-1];return D&&BARENA[D.n]==5};
-{const _mu=mus;mus=function(){const tr=sc=='title'?MJB:hasPre()?4:0;if(!tr)return _mu();if(!A||!MZ.ok||tr>=5)return;const P=JBP[tr];if(jbL!=tr+10){jbL=tr+10;jbS=0;jbT=0}
+{const _mu=mus;mus=function(){const tr=sc=='title'?MJB:hasPre()?4:0;JBB=tr>=5&&tr<JBS?tr-4:0;if(!tr||JBB)return _mu();if(!A||!MZ.ok||tr>=JBS)return;const P=JBP[tr];if(jbL!=tr+10){jbL=tr+10;jbS=0;jbT=0}
  const now=A.currentTime;if(jbT<now-.2)jbT=now+.05;while(jbT<now+.15){const sp=60/P.bpm/4,q=jbS%16,b=jbS>>4;try{P.f(jbT,q,b,P.pr[b%4],sp)}catch(err){}jbS++;jbT+=sp}}}
 }
 </script>
