@@ -4,6 +4,8 @@ Top-down shooter napisany w czystym JavaScripcie i zamknięty w **jednym pliku H
 
 **Demo:** https://nonahex-4.github.io/2270-NSP/
 
+<img width="1472" height="815" alt="image" src="https://github.com/user-attachments/assets/143207af-7deb-4e4b-b47f-85fdb512f43a" />
+
 > [!WARNING]
 > **Ostrzeżenie o epilepsji (photosensitivity warning).** Gra zawiera intensywnie migające światła, wysokokontrastowe wzory, aberrację chromatyczną i gwałtowne zmiany kolorów, zwłaszcza powyżej 67% oraz w trybie 200% Psychozy. U części osób mogą one wywołać napad padaczki fotogennej lub dyskomfort. Przy jakichkolwiek niepokojących objawach przerwij grę.
 
