@@ -521,14 +521,17 @@ function mk(fn){const a=Array.from({length:16},()=>Array(16).fill('.')),r=(X,Y,w
 /* GRACZ: barki, ramiona z bronią, biała maska nietoperza z uszami i świecącymi oczami ('e') */
 const SP=mk((r,px)=>{r(4,3,5,10,'k');r(5,3,3,1,'P');r(8,4,4,2,'k');r(11,5,2,2,'k');r(8,10,4,2,'k');r(11,9,2,2,'k');px(12,6,'S');px(12,9,'S');r(11,7,5,2,'p');r(11,7,3,1,'g');r(15,7,1,2,'P');
 r(6,5,3,6,'w');r(5,6,5,4,'w');r(5,6,1,4,'g');px(6,4,'K');px(7,4,'m');px(8,4,'M');px(8,3,'m');px(6,11,'K');px(7,11,'m');px(8,11,'M');px(8,12,'m');px(8,6,'K');px(9,6,'e');px(8,9,'K');px(9,9,'e');px(9,7,'b');px(9,8,'b');r(4,6,1,4,'x')});
-/* WRÓG: czerwona kurtka, barki, głowa w okularach, broń z żółtą lufą */
+/* [ZŁOWROGIE MODELE] wrogowie: czarne kominiarki/kaptury, świecące czerwone oczy, ślady krwi. EPL = paleta wrogów (2D i FPS), mkR = sprite z wierszy tekstu */
+const EPL={Q:'#18111a',E:'#ff1a30',B:'#5c0612',H:'#ff7a86',W:'#e0d6b8',X:'#3a0a12',f:'#5a5060',F:'#2c2530',Z:'#8a3a4a',A:'#6a1420'},
+ mkR=(s,m)=>mk((r,px)=>s.split('|').forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!='.')px(i,j,m&&m[ch]||ch)})));
+/* WRÓG: garnitur w kolorze wariantu, barki, głowa z czerwonym cyberwizjerem i implantem, broń z żółtą lufą */
 const SE=mk((r,px)=>{r(4,3,5,10,'r');r(4,3,2,10,'R');r(8,4,4,2,'r');r(11,5,2,2,'r');r(8,10,4,2,'r');r(11,9,2,2,'r');px(12,6,'S');px(12,9,'S');r(11,7,5,2,'K');px(15,7,'y');px(15,8,'y');
-r(6,5,3,6,'s');r(5,6,5,4,'s');r(5,6,2,4,'K');r(9,6,1,4,'K')});
-/* [NOWI WROGOWIE] SNAJPER: płaszcz, kaptur, zielone gogle noktowizora, długi karabin z lunetą */
-const SSN=mk((r,px)=>{r(3,3,6,10,'h');r(3,3,2,10,'P');r(8,9,3,2,'h');r(8,5,2,2,'h');px(10,7,'h');r(5,5,4,6,'P');r(6,4,2,8,'P');r(8,6,1,4,'K');px(8,7,'l');px(8,8,'l');r(6,9,3,1,'u');r(9,9,7,1,'G');r(11,8,2,1,'K');px(15,9,'P')});
+r(6,5,3,6,'s');r(5,6,5,4,'s');r(5,6,2,4,'K');r(9,6,1,4,'K');px(9,7,EPL.E);px(9,8,EPL.E);px(9,6,EPL.X);px(9,9,EPL.X);px(7,9,'G');px(8,9,'p')});
+/* [NOWI WROGOWIE] SNAJPER: postrzępiony płaszcz, głęboki kaptur, jedno czerwone oko lunety, długi karabin z lunetą */
+const SSN=mkR('................|..F.............|.FhhF...........|.hPhhhh.........|FhPPhhhhh.......|.hPQQQPhhh......|FhPQQQQQhh......|.hPQQQQQHh......|.hPQQQQQEhh.....|FhPQQQQQuhGKKK..|.hPPQQQPuuGGGGGG|FhPPhhhhhh......|.hPhhhh.........|.FhhF...........|..F.............|................',EPL);
 /* KORPOSZCZUR-GANGSTER: garnitur, czerwony krawat, szczurza głowa w okularach, ogon; 4 modele broni */
-const chB=(r,px)=>{r(1,8,3,1,'z');px(0,7,'z');px(0,6,'z');r(4,3,5,10,'v');r(4,3,1,10,'K');r(8,4,3,2,'v');r(8,10,3,2,'v');px(8,4,'i');px(8,11,'i');px(11,5,'z');px(11,10,'z');r(10,9,1,2,'t');r(5,5,4,6,'g');r(6,4,3,8,'g');r(5,5,1,6,'G');r(9,6,1,4,'g');r(10,7,2,2,'g');px(12,7,'z');px(12,8,'z');r(4,2,3,3,'G');px(5,3,'z');r(4,11,3,3,'G');px(5,12,'z');r(9,6,1,4,'K');px(9,6,'c');px(9,9,'c');px(8,5,'d');px(8,10,'d')},
- SCH=[(r,px)=>{px(12,10,'d');r(13,10,3,1,'c');px(15,10,'i')}/* neonowa katana */,(r,px)=>{r(12,10,3,1,'P');px(15,10,'y')}/* pałka elektryczna */,(r,px)=>{r(11,9,3,3,'o');px(11,9,'K');r(14,10,2,1,'g');px(14,9,'G');px(15,11,'G')}/* piła łańcuchowa */,(r,px)=>{r(11,10,2,1,'u');r(13,9,3,1,'G');r(13,10,3,1,'g')}/* obrzyn */].map(w=>mk((r,px)=>{chB(r,px);w(r,px)}));
+const chB=(r,px)=>{const f=EPL.f,F=EPL.F,z=EPL.Z;r(1,8,3,1,z);px(0,7,z);px(0,6,F);px(2,8,EPL.A);r(4,3,5,10,'v');r(4,3,1,10,'K');r(8,4,3,2,'v');r(8,10,3,2,'v');px(8,4,'i');px(8,11,'i');px(11,5,z);px(11,10,z);r(10,9,1,2,'t');r(5,5,4,6,f);r(6,4,3,8,f);r(5,5,1,6,F);r(9,6,1,4,f);r(10,7,2,2,f);px(12,7,'K');px(12,8,'K');px(13,7,EPL.W);px(13,8,EPL.W);px(7,5,EPL.B);px(6,9,F);r(4,2,3,3,F);px(5,3,EPL.A);px(4,2,'.');r(4,11,3,3,F);px(5,12,EPL.A);px(6,13,'.');r(9,6,1,4,'K');px(9,6,EPL.E);px(9,9,EPL.E);px(10,6,EPL.X);px(10,9,EPL.X);px(8,5,'d');px(8,10,'d')},
+ SCH=[(r,px)=>{px(12,10,'d');r(13,10,3,1,EPL.E);px(15,10,EPL.H)}/* neonowa katana (czerwona jak w FPS) */,(r,px)=>{r(12,10,3,1,'P');px(15,10,'y')}/* pałka elektryczna */,(r,px)=>{r(11,9,3,3,'o');px(11,9,'K');r(14,10,2,1,'g');px(14,9,'G');px(15,11,'G')}/* piła łańcuchowa */,(r,px)=>{r(11,10,2,1,'u');r(13,9,3,1,'G');r(13,10,3,1,'g')}/* obrzyn */].map(w=>mk((r,px)=>{chB(r,px);w(r,px)}));
 /* [WARIANTY WROGÓW] 4 mroczne palety stroju (r = kolor główny, R = cień/akcent), losowane przy spawnie (e.v); EVP = paleta aktywna w spr() */
 const EVAR=[{r:'#8b1a2b',R:'#4a0b15'}/* Krwawy Karmazyn */,{r:'#4b1d70',R:'#260c3d'}/* Okultystyczny Fiolet */,{r:'#232733',R:'#3b596b'}/* Cyber-Obsydian */,{r:'#164a41',R:'#0a2621'}/* Mroczny Szmaragd */];let EVP=null;
 /* rysuje sprite obrócony o kąt an (odwrotne mapowanie, najbliższy piksel); dth=1 -> dithering (duchy/halucynacje, dash) */
@@ -2209,9 +2212,9 @@ for(let i=0;i<n/4;i++){const a=R()*7,d=R()*sp;f.fillStyle='#ff4a52';f.fillRect(M
 /* ===== [ZWŁOKI] przyciemniony sprite zabitego wroga wbity w warstwę krwi (fl): leży do końca pokoju, zero kosztu na klatkę.
    Rysowane na początku scene(), czyli po całej krwi z danej klatki, żeby wybuchy skilli go nie zalały. Ciało obrócone przodem do gracza (upadł na plecy), z dziurami i kroplami krwi na wierzchu. */
 let cq=[];const CDK={};
-function cdk(co){if(CDK[co])return CDK[co];const n=parseInt(co.slice(1),16),m=(v,t)=>Math.round(v*.5+t*.5);return CDK[co]=`rgb(${m(n>>16,58)},${m(n>>8&255,6)},${m(n&255,14)})`}
+function cdk(co){if(typeof co!='string'||co[0]!='#'||co.length!=7)co='#3a0a12';/* bezpiecznik: nieznany kolor piksela */if(CDK[co])return CDK[co];const n=parseInt(co.slice(1),16),m=(v,t)=>Math.round(v*.5+t*.5);return CDK[co]=`rgb(${m(n>>16,58)},${m(n>>8&255,6)},${m(n&255,14)})`}
 function corpse(e){const sp=e.t=='sn'?SSN:e.t=='ch'?SCH[e.w|0]:SE,ev=e.t?null:EVAR[(e.v|0)%4],an=Math.atan2(p.y-e.y,p.x-e.x)+(R()-.5)*1.2,co=Math.cos(an),si=Math.sin(an),cx=Math.round(e.x/3-co*2),cy=Math.round(e.y/3-si*2),sd=R()*999|0;
- for(let j=-12;j<12;j++)for(let i=-12;i<12;i++){const u=i+.5,v=j+.5,sx=Math.floor(u*co+v*si+8),sy=Math.floor(-u*si+v*co+8);if(sx<0||sy<0||sx>15||sy>15)continue;const ch=sp[sy][sx];if(ch=='.'||hs(sx*16+sy,sd)<.1)continue;f.fillStyle=ch=='#'?'#07050c':cdk(ev&&ev[ch]||PAL[ch]);f.fillRect(cx+i,cy+j,1,1)}
+ for(let j=-12;j<12;j++)for(let i=-12;i<12;i++){const u=i+.5,v=j+.5,sx=Math.floor(u*co+v*si+8),sy=Math.floor(-u*si+v*co+8);if(sx<0||sy<0||sx>15||sy>15)continue;const ch=sp[sy][sx];if(ch=='.'||hs(sx*16+sy,sd)<.1)continue;f.fillStyle=ch=='#'?'#07050c':cdk(ev&&ev[ch]||PAL[ch]||ch);f.fillRect(cx+i,cy+j,1,1)}
  for(let k=0;k<6;k++){f.fillStyle=['#4a0408','#7a0a10','#b0121a'][R()*3|0];f.fillRect(cx+(R()*10|0)-5,cy+(R()*10|0)-5,1+(R()*2|0),1)}}
 /* [GRANAT] wypalony ślad po wybuchu zamiast krwi: nieregularna czarna plama z sadzą i promieniami na trwałej warstwie podłogi + krótki błysk ognia i dym */
 function scorch(X,Y){const x=X/3,y=Y/3,C=['#050404','#0c0a0a','#161212','#221c1a'];
@@ -2539,7 +2542,7 @@ function fpsDraw(){const W2=WLW,H2=WLH,th=THc||TH[0],C=Math.cos(p.fa),S=Math.sin
   FZB[i]=zd}/* zBuffer */
  fpsSpr(K,hz);fpsGun(W2,H2);rc((W2>>1)-4,hz,3,1,'#fff');rc((W2>>1)+2,hz,3,1,'#fff');rc(W2>>1,hz-4,1,3,'#fff');rc(W2>>1,hz+2,1,3,'#fff')}/* celownik */
 /* [FPS 3] modele wrogów zgodne z 2D: te same palety PAL/EVAR i detale (kurtka i okulary strzelca, gogle i karabin snajpera, szczur w garniturze z 4 brońmi), widok z przodu; bossowie i gracze multi z ich własnego rysunku 2D */
-const FAR={sh:'......KKKK......|.....KKKKKK.....|.....KssssK.....|.....ssssss.....|.....KKKKKK.....|.....KwKKwK.....|.....SssssS.....|......sSSs......|......SssS......|...rrrRssRrrr...|..rrrrrRRrrrrr..|..rrrrrRRrrrrr..|.rrRrrrRRrrrRrr.|.rrRrrrRRrrrRrr.|.sS.rrsKKsrr.Ss.|....rKKKKKKr....|....RKKyyKKR....|.....KKyyKK.....|.....kkkkkk.....|.....PPPPPP.....|....PPP..PPP....|....PPP..PPP....|....PPP..PPP....|...KKKK..KKKK...',rat:[".GG..........GG.|GzzG........GzzG|GizGggggggggGzzG|.czGggggggggGzG.|.c.gggggggggg...|.c.gcccggcccg...|.c.gggggggggg...|.c..GggggggG....|.c..GGgzzgGG....|.c...GwwwwG.....|.c....GGGG......|.c.vvvvttvvvv...|.cvvvvvttvvvvv..|.cvvvvvttvvvvv..|ddddvvvttvvvdvv.|.vvvvvvttvvvvvvz|.zv.vvvvvvvv.vzz|....vvvvvvvv..z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK...", ".GG..........GG.|GzzG........GzzG|GzzGggggggggGzzG|.GzGggggggggGzG.|...gggggggggg...|...gcccggcccg...|.y.gggggggggg...|.y..GggggggG....|.P..GGgzzgGG....|.P...GwwwwG.....|.P....GGGG......|.P.vvvvttvvvv...|.Pvvvvvttvvvvv..|.Pvvvvvttvvvvv..|.Pvdvvvttvvvdvv.|.vvvvvvttvvvvvvz|.zv.vvvvvvvv.vzz|....vvvvvvvv..z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK...", ".GG..........GG.|GzzG........GzzG|GzzGggggggggGzzG|.GzGggggggggGzG.|.g.gggggggggg...|Gg.gcccggcccg...|.g.gggggggggg...|Gg..GggggggG....|.g..GGgzzgGG....|Gg...GwwwwG.....|.g....GGGG......|Gg.vvvvttvvvv...|ooovvvvttvvvvv..|ooovvvvttvvvvv..|ooodvvvttvvvdvv.|ooovvvvttvvvvvvz|.zv.vvvvvvvv.vzz|....vvvvvvvv..z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK...", ".GG..........GG.|GzzG........GzzG|GzzGggggggggGzzG|.GzGggggggggGzG.|...gggggggggg...|.G.gcccggcccg...|.G.gggggggggg...|.G..GggggggG....|.G..GGgzzgGG....|.G...GwwwwG.....|.G....GGGG......|.G.vvvvttvvvv...|.uuvvvvttvvvvv..|.uuvvvvttvvvvv..|.uudvvvttvvvdvv.|.uuvvvvttvvvvvvz|.zv.vvvvvvvv.vzz|....vvvvvvvv..z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK..."],sn:'......PPPP......|.....PPPPPP.....|....PPhhhhPP....|....PKKKKKKP..K.|....PllllllP..G.|....PKKKKKKP.G..|.....PKKKKKKG...|...uhhhPPKKG....|...huhhhhhGhh...|..hhhuuhhGhhhh..|..hhhhhuGhhhhh..|..hhhhhhGhhhhh..|..hh.hhGhuu.hh..|..hh.hGhhhhuhh..|...h.Ghhhhh.u...|....Ghhhhhhh....|...Ghhhhhhhh....|..G.hhh..hhh....|....hhh..hhh....|....hhh..hhh....|....PPP..PPP....|...KKKK..KKKK...',pl:'......bbbb......|.....bbbbbb.....|.....bwwwwb.....|.....wwwwww.....|.....wewwew.....|.....wwwwww.....|......wwww......|......bbbb......|...aaabbbbaaa...|..aaaaabbaaaaa..|..aaaaabbaaaaa..|.aabaaabbaaabaa.|.aabaaabbaaabaa.|.bb.aaabbaaa.bb.|....aaaaaaaa....|....bbbbbbbb....|....bbb..bbb....|....bbb..bbb....|....bbb..bbb....|...kkkk..kkkk...'};let fShot=-9,fBn=0,FMC=null,FMK=null;const FPC={},FVC={};
+const FAR={sh:'......KKKK......|.....KKKKKK.....|.....KssssK.....|.....ssssss.....|.....KKKKKK.....|.....KEHHEK.....|.....SsssGS.....|......sSSs......|......SssS......|...rrrRssRrrr...|..rrrrrRRrrrrr..|..rrrrrRRrrrrr..|.rrRrrrRRrrrRrr.|.rrRrrrRRrrrRrr.|.sS.rrsKKsrr.Ss.|....rKKKKKKr.KK.|....RKKyyKKR.Ky.|.....KKyyKK.....|.....kkkkkk.....|.....PPPPPP.....|....PPP..PPP....|....PPP..PPP....|....PPP..PPP....|...KKKK..KKKK...',rat:[".FF..........FF.|FZZF........FZZF|FiZFffffffffFZZF|.EZFffffffffFZF.|.E.ffffffffff...|.E.fXEHffHEXf...|.E.ffffffffff...|.E..FffffffF....|.E..FFfZZfFF....|.E...FWWWWF.....|.E....FFFF......|.E.vvvvttvvvv...|.Evvvvvttvvvvv..|.Evvvvvttvvvvv..|ddddvvvttvvvdvv.|.vvvvvvttvvvvvvZ|.Zv.vvvvvvvv.vZZ|....vvvvvvvv..Z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK...", ".FF..........FF.|FZZF........FZZF|FZZFffffffffFZZF|.FZFffffffffFZF.|...ffffffffff...|...fXEHffHEXf...|.y.ffffffffff...|.y..FffffffF....|.P..FFfZZfFF....|.P...FWWWWF.....|.P....FFFF......|.P.vvvvttvvvv...|.Pvvvvvttvvvvv..|.Pvvvvvttvvvvv..|.Pvdvvvttvvvdvv.|.vvvvvvttvvvvvvZ|.Zv.vvvvvvvv.vZZ|....vvvvvvvv..Z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK...", ".FF..........FF.|FZZF........FZZF|FZZFffffffffFZZF|.FZFffffffffFZF.|.f.ffffffffff...|Ff.fXEHffHEXf...|.f.ffffffffff...|Ff..FffffffF....|.f..FFfZZfFF....|Ff...FWWWWF.....|.f....FFFF......|Ff.vvvvttvvvv...|ooovvvvttvvvvv..|ooovvvvttvvvvv..|ooodvvvttvvvdvv.|ooovvvvttvvvvvvZ|.Zv.vvvvvvvv.vZZ|....vvvvvvvv..Z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK...", ".FF..........FF.|FZZF........FZZF|FZZFffffffffFZZF|.FZFffffffffFZF.|...ffffffffff...|.F.fXEHffHEXf...|.F.ffffffffff...|.F..FffffffF....|.F..FFfZZfFF....|.F...FWWWWF.....|.F....FFFF......|.F.vvvvttvvvv...|.uuvvvvttvvvvv..|.uuvvvvttvvvvv..|.uudvvvttvvvdvv.|.uuvvvvttvvvvvvZ|.Zv.vvvvvvvv.vZZ|....vvvvvvvv..Z.|....vvv..vvv....|....vvv..vvv....|....vvv..vvv....|...KKKK..KKKK..."],sn:'......PPPP......|.....PPPPPP.....|....PPhhhhPP....|....PQQQQQQP..K.|....PQHEEHQP..G.|....PQQXXQQP.G..|.....PQQQQQQG...|...uhhhPPQQG....|...huhhhhhGhh...|..hhhuuhhGhhhh..|..hhhhhuGhhhhh..|..hhhhhhGhhhhh..|..hh.hhGhuu.hh..|..hh.hGhhhhuhh..|...h.Ghhhhh.u...|....Ghhhhhhh....|...Ghhhhhhhh....|..G.hhh..hhh....|....hhh..hhh....|....hhh..hhh....|....PPP..PPP....|...KKKK..KKKK...',pl:'......bbbb......|.....bbbbbb.....|.....bwwwwb.....|.....wwwwww.....|.....wewwew.....|.....wwwwww.....|......wwww......|......bbbb......|...aaabbbbaaa...|..aaaaabbaaaaa..|..aaaaabbaaaaa..|.aabaaabbaaabaa.|.aabaaabbaaabaa.|.bb.aaabbaaa.bb.|....aaaaaaaa....|....bbbbbbbb....|....bbb..bbb....|....bbb..bbb....|....bbb..bbb....|...kkkk..kkkk...'};let fShot=-9,fBn=0,FMC=null,FMK=null;const FPC={},FVC={};
 function fCam(x,y){const dx=(x-p.x)/CS,dy=(y-p.y)/CS,C=Math.cos(p.fa),S=Math.sin(p.fa);return[dx*C+dy*S,dy*C-dx*S]}
 /* pixel-art -> kanwa: kontur #07050c jak w 2D, cieniowanie (jasna lewa-górna krawędź, ciemna prawa-dolna, ciemniej ku stopom), znaki świecące bez cieniowania */
 function fArt(s,P,key,gl='eEoy'){if(FPC[key])return FPC[key];const r=s.split('|'),w=Math.max(...r.map(q=>q.length)),Rw=r.map(q=>q.padEnd(w,'.')),H=Rw.length,at=(x,y)=>y>=0&&y<H&&x>=0&&x<w?Rw[y][x]:'.',cv=document.createElement('canvas');cv.width=w+2;cv.height=H+2;const q=cv.getContext('2d');
@@ -2555,15 +2558,118 @@ function fBlit(cv,X,d,K,hz,hc,yb,al){const s=hc*K/d,wP=cv.width*s,x0=X-wP/2,y0=h
 function fHalo(X,d,K,hz,r,co){if(FZB[N(FZB.length-1,M(0,X/FSTEP|0))]<d)return;const y=hz+.5*K/d,w=r*K/d;ell(X,y,w,M(1,w*.22),dp(co,4));ell(X,y,w*.6,M(1,w*.12),dp('#000',9))}/* czerwone halo pod stopami jak w 2D */
 function fEnemy(e,d,X,K,hz){const fl=(e.hT&&T-e.hT<.09)||e.flash>0||e.inv>0&&(T*FQ(20)|0)%2?1:0,fog=N(11,d/RFOG*16|0);
  if(e.bs){const cv=fBossCv(e);if(!cv)return;const v=fVar(cv,'!b',fl,fl?0:fog);fBlit(v,X,d,K,hz,3/CS,0);return}
- const v4=(e.v|0)%4,w=e.w|0,ev=EVAR[v4],tp=e.t=='sn'?2:e.t=='ch'?1:0,P=tp==0?{r:ev.r,R:ev.R}:{},s=tp==0?FAR.sh:tp==1?FAR.rat[w%4]:FAR.sn;if(ps>70){P.y='#ff00ff';P.l='#ff00ff';P.c='#ff00ff'}
- fHalo(X,d,K,hz,.45,'#ff2040');const bob=Math.abs(Math.sin(T*9+e.ph))*.03*(e.t=='ch'?2:1),cv=fArt(s,P,'e'+tp+v4+w+(ps>70));fBlit(fVar(cv,'e'+tp+v4+w+(ps>70),fl,fl?0:fog,e.sh>0?((T*6|0)%2?'#19e6ff':'#8af4ff'):0),X,d,K,hz,(tp==1&&w==2?1.2:1.05)/22,bob);
+ const v4=(e.v|0)%4,w=e.w|0,ev=EVAR[v4],tp=e.t=='sn'?2:e.t=='ch'?1:0,P=tp==0?{...EPL,r:ev.r,R:ev.R}:{...EPL},s=tp==0?FAR.sh:tp==1?FAR.rat[w%4]:FAR.sn;if(ps>70){P.y='#ff00ff';P.l='#ff00ff';P.c='#ff00ff'}
+ fHalo(X,d,K,hz,.45,'#ff2040');const bob=Math.abs(Math.sin(T*9+e.ph))*.03*(e.t=='ch'?2:1),k0='e'+tp+v4+w+(ps>70),ov=fEOv(e,tp),cv=ov?fEOc(fArt(s,P,k0),ov,k0+ov):fArt(s,P,k0);fBlit(fVar(cv,k0+ov,fl,fl?0:fog,e.sh>0?((T*6|0)%2?'#19e6ff':'#8af4ff'):e.el?((T*4|0)%2?'#ffe066':'#ffb000'):0),X,d,K,hz,(tp==1&&w==2?1.2:1.05)/22*(e.t=='mb'?1.5:1),bob);
  if(e.qT>T&&d<14)tx('?',X,hz-.7*K/d,'#ffe066',8,1,'#000')}
+/* [ZŁOWROGIE MODELE] FPS: znaki typów jak w 2D (tarcza tarczownika, krzyż medyka, pas kamikadze, korona elity), strażnik sektora większy */
+function fEOv(e,tp){return(tp==0&&e.t=='tz'&&e.shd>0?'S':'')+(tp==0&&e.t=='md'?'M':'')+(tp==0&&e.t=='kz'?'K'+((e.fz>0?(T*FQ(20)|0):(T*3|0))%2):'')+(e.el?'C':'')}
+function fEOc(cv,ov,key){if(FPC[key])return FPC[key];const v=document.createElement('canvas');v.width=cv.width;v.height=cv.height+3;const q=v.getContext('2d'),R2=(x,y,w,h,c)=>{q.fillStyle=c;q.fillRect(x+1,y+4,w,h)};q.drawImage(cv,0,3);
+ if(ov.includes('S')){R2(1,7,14,15,'#07050c');R2(2,8,12,13,'#7a9ac8');R2(2,8,12,1,'#c8d8f0');R2(2,8,1,13,'#c8d8f0');R2(4,10,8,1,'#1a2238');for(let y=13;y<20;y+=3)R2(3,y,10,1,'#5a7aa8')}
+ if(ov.includes('M')){R2(6,9,4,7,'#07050c');R2(4,11,8,3,'#07050c');R2(7,10,2,5,'#39ff14');R2(5,12,6,1,'#39ff14')}
+ if(ov.includes('K')){R2(3,11,10,4,'#07050c');for(let i=0;i<5;i++)R2(3+i*2,11,1,4,i%2?'#a02a1a':'#7a1a10');R2(4,13,8,1,'#ffe066');R2(7,12,2,2,ov.includes('K1')?'#ff2040':'#5a0010')}
+ if(ov.includes('C')){R2(4,-3,8,3,'#07050c');R2(5,-2,6,1,'#ffe066');R2(5,-3,1,1,'#ffe066');R2(7,-3,2,1,'#ffe066');R2(10,-3,1,1,'#ffe066')}
+ return FPC[key]=v}
 /* boss: jego własny rysunek 2D (drawBoss) do kanwy, zwrócony "w górę", więc w 3D głowa jest u góry */
 function fBossCv(B){if(B._fT===T&&B._fC!==undefined)return B._fC;B._fT=T;return B._fC=fBossCv0(B)}/* [FPS 4] raz na klatkę (kopie KODOŻERCY dzielą rysunek) */
 function fBossCv0(B){const n=220;if(!FBc){FBc=document.createElement('canvas');FBc.width=FBc.height=n}const q=FBc.getContext('2d',{willReadFrequently:true}),G0=g,fa=B.fa;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,n,n);g=q;
  const hD=haloD,dD=disc;let sh1=1;haloD=()=>{};disc=(a,b,r,co,Q)=>{if(sh1&&co=='#000'){sh1=0;return}dD(a,b,r,co,Q)};/* bez halo i cienia z widoku z góry */
- try{q.setTransform(1,0,0,1,n/2-B.x/3,n/2-B.y/3);B.fa=-PI/2;drawBoss(B)}catch(e){}finally{B.fa=fa;g=G0;haloD=hD;disc=dD}const D=q.getImageData(0,0,n,n).data;let x0=n,y0=n,x1=-1,y1=-1;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(D[(y*n+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<0)return null;
+ try{q.setTransform(1,0,0,1,n/2-B.x/3,n/2-B.y/3);B.fa=-PI/2;fBV(B)}catch(e){}finally{B.fa=fa;g=G0;haloD=hD;disc=dD}const D=q.getImageData(0,0,n,n).data;let x0=n,y0=n,x1=-1,y1=-1;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(D[(y*n+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<0)return null;
  const v=document.createElement('canvas');v.width=x1-x0+1;v.height=y1-y0+1;v.getContext('2d').drawImage(FBc,x0,y0,v.width,v.height,0,0,v.width,v.height);return v}/* przycięte do sylwetki, dół stoi na podłodze */
+/* [ZŁOWROGIE MODELE] bossowie w FPS rysowani OD PRZODU (wcześniej: rysunek z góry), z konturem i cieniowaniem; współrzędne w pikselach 2D, środek (X,Y), dół sylwetki stoi na podłodze */
+let FBO=null,FBK=null,FBT=null;const FBS=[1,1,1,1,1,.8,.72];/* skala modelu FPS (Cthulhu i król na Cthulhu są ogromni) */
+function fBV(B){if(B.inv>0||!FBV[B.ty])return drawBoss(B);const X=Math.round(B.x/3),Y=Math.round(B.y/3),C=BCOL[B.ty],q=g,s=B.r/BST[B.ty].r;
+ let post=null;const k=s*(FBS[B.ty]||1);
+ if(Math.abs(k-1)<.03){q.save();q.translate(X,Y);try{post=FBV[B.ty](B,C)}finally{q.restore()}}
+ else{if(!FBT){FBT=document.createElement('canvas');FBT.width=FBT.height=160}const tq=FBT.getContext('2d',{willReadFrequently:true});tq.setTransform(1,0,0,1,0,0);tq.clearRect(0,0,160,160);g=tq;try{tq.translate(80,100);post=FBV[B.ty](B,C)}finally{g=q}
+  q.save();q.imageSmoothingEnabled=false;q.drawImage(FBT,Math.round(X-80*k),Math.round(Y-100*k),Math.round(160*k),Math.round(160*k));q.restore()}
+ /* kontur #07050c + ciemniejsze nogi (gradient od pasa w dół) */
+ const cv=q.canvas,n=cv.width;if(!FBO){FBO=document.createElement('canvas');FBO.width=FBO.height=n}const o=FBO.getContext('2d',{willReadFrequently:true});o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='copy';o.drawImage(cv,0,0);o.globalCompositeOperation='source-in';o.fillStyle='#07050c';o.fillRect(0,0,n,n);o.globalCompositeOperation='source-over';
+ q.save();q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-atop';const gr=q.createLinearGradient(0,n/2-10,0,n/2+40);gr.addColorStop(0,'rgba(5,3,10,0)');gr.addColorStop(1,'rgba(5,3,10,.45)');q.fillStyle=gr;q.fillRect(0,0,n,n);
+ q.globalCompositeOperation='destination-over';for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])q.drawImage(FBO,a,b);q.restore();
+ if(typeof post=='function'){q.save();q.translate(X,Y);try{post()}finally{q.restore()}}
+ if(B.stn>0)tx('!',X,Y-46,(T*FQ(10)|0)%2?'#ffe066':'#ff2040',8,1,'#000')}
+const fbEye=(x,y,c,w=1,h=1)=>{rc(x-1,y-1,w+2,h+2,dp(c,5));rc(x,y,w,h,c)},/* świecące oko z poświatą */
+ fbTn=(x0,y0,an,len,seg,ph,amp,c1,c2,w=1)=>{let x=x0,y=y0;for(let j=1;j<=seg;j++){const t=j/seg,a=an+Math.sin(ph+j*.7)*amp*t,nx=x+Math.cos(a)*len/seg,ny=y+Math.sin(a)*len/seg;ln(x,y,nx,ny,j>seg*.6?c2:c1);if(w>1&&j<seg*.8)ln(x+1,y,nx+1,ny,c1);if(w>2&&j<seg*.6)ln(x-1,y,nx-1,ny,c1);x=nx;y=ny}return[x,y]};/* macka */
+const FBV=[
+/* 0 NIGDYWIESZCZKA: chuda kapłanka black metalu w czarnej szacie, twarz w corpse paincie, świecące oczy, rogi-anteny, glitch */
+(B,C)=>{const t=T,sw=Math.sin(t*2)*1,e=B.f2?C.c:C.a;
+ for(const sg of[-1,1]){ln(sg*2,-17,sg*6,-25+Math.sin(t*3+sg),'#3a2a4a');ln(sg*6,-25+Math.sin(t*3+sg),sg*8,-30,'#5a4a6a');rc(sg*8,-31,1,1,(t*FQ(6)+sg|0)%2?e:'#ffffff')}
+ poly([[-4,-8],[4,-8],[9+sw,14],[6,17],[3,14],[0,18],[-3,14],[-6,17],[-9+sw,14]],'#14102a');
+ poly([[-1,-6],[1,-6],[2,15],[-2,15]],'#0a0816');for(const x of[-5,5])ln(x*.6,-4,x,14,'#241c3c');
+ for(const sg of[-1,1]){poly([[sg*4,-8],[sg*7,-6],[sg*9+sw*.5,6],[sg*6,7]],'#1a1430');for(let k=-1;k<=1;k++)ln(sg*8+k,6,sg*8+k*2,10+Math.abs(k),'#c8c0d0')}
+ poly([[0,-21],[5,-15],[5,-7],[-5,-7],[-5,-15]],'#14102a');ell(0,-12,3,4,'#e8e0d0');
+ rc(-3,-14,2,3,'#07050c');rc(1,-14,2,3,'#07050c');fbEye(-2,-13,e);fbEye(2,-13,e);
+ ln(-2,-11,-2,-9,'#07050c');ln(2,-11,2,-9,'#07050c');rc(-1,-9,3,1,'#07050c');rc(0,-10,1,2,'#3a0a12');
+ for(let i=-2;i<=2;i++)rc(i*1.6,-4+i,1,1,((t*FQ(18)+i)|0)%3?C.a:'#ffffff');/* przewijany kod na piersi */
+ for(let i=0;i<4;i++){const y=-20+hs(i,t*14|0)*36,w=4+hs(i,3)*9;rc(-w/2+(hs(i,(t*9|0))-.5)*8,y,w,1,i%2?C.c:C.a)}
+ if(B.gl>0)for(let i=0;i<10;i++)rc((R()-.5)*20,-24+R()*40,1,1,i%2?C.a:C.c)},
+/* 1 GIGANTEKSER: przygarbiony pancerny kolos, kolczaste naramienniki, wizjer w szczelinie, uniesione ostrze energetyczne, dysze */
+(B,C)=>{const t=T,f2=B.f2,ar=f2?'#4a2a18':'#3a3040',dk=f2?'#2a1408':'#221a2a',hl=f2?'#6a3a20':'#4e4458',bt=Math.abs(Math.sin(t*3))*1;
+ for(const sg of[-1,1]){rc(sg*8-3,8,6,10,dk);rc(sg*8-4,16,8,3,'#140e1c');rc(sg*8-2,10,2,4,hl)}
+ for(const sg of[-1,1]){const q=[sg*12,-14];rc(q[0]-2,q[1]-4,4,4,(t*FQ(10)+sg|0)%2?'#ff8a1a':'#5a2a06');if(B.st=='chg')for(let i=0;i<3;i++)rc(q[0]+(R()-.5)*4,q[1]-5-R()*6,1,1,R()<.5?'#ffe066':'#ff3a1a')}
+ poly([[-13,-10+bt],[13,-10+bt],[11,6],[7,10],[-7,10],[-11,6]],ar);poly([[-11,-8+bt],[-2,-8+bt],[-3,8],[-7,8],[-9,4]],hl);
+ for(let i=0;i<4;i++){rc(-6,-5+i*3+bt,12,1,'#140e1c');rc(-5,-4+i*3+bt,10,1,i%2?C.a:dp(C.a,8))}
+ rc(-2,-6+bt,4,14,'#140e1c');rc(-1,-5+bt,2,1,C.c);
+ for(const sg of[-1,1]){ell(sg*12,-10+bt,5,4,dk);ell(sg*12,-11+bt,4,3,ar);for(let k=0;k<3;k++)poly([[sg*(9+k*3),-13+bt],[sg*(11+k*3),-13+bt],[sg*(10+k*3)+sg,-19+bt+k]],'#c8ccd4')}
+ rc(-4,-15+bt,8,6,'#140e1c');rc(-3,-16+bt,6,2,dk);rc(-3,-13+bt,6,1,(t*6|0)%2?C.c:C.a);fbEye(-2,-13+bt,C.c);fbEye(1,-13+bt,C.c);
+ /* ramię z ostrzem (lewa strona ekranu), pięść po prawej */
+ poly([[-12,-6+bt],[-17,-4],[-18,2],[-14,3],[-11,-2]],dk);rc(-19,0,5,4,'#140e1c');
+ const sl=B.st=='slw'||B.st=='chw',b0=[-17,1],b1=[-30,-30],b2=[-23,-33],b3=[-14,0];poly([b0,b1,b2,b3],'#8a8aa6');poly([b0,b1,[-20,-31]],'#c8ccd4');ln(...b1,...b2,'#ffffff');ln(...b2,...b3,C.a);ln(...b0,...b1,C.b);
+ if(sl)for(let i=0;i<5;i++)rc(-28+R()*6,-32+R()*6,1,1,R()<.5?'#ffffff':C.a);
+ poly([[12,-6+bt],[17,-3],[17,6],[13,6],[11,-1]],dk);rc(13,5,6,6,ar);rc(13,5,6,1,hl);for(let k=0;k<3;k++)rc(13+k*2,10,1,2,'#c8ccd4')},
+/* 2 KODOŻERCA: pulsująca masa bloków kodu z paszczą pełną zębów i jednym okiem; mimikra = zglitchowany gracz; faza 3 = cudze modele */
+(B,C)=>{const t=T;
+ if(B.mim>0){const cp=CPAL[CHR]||CPAL[0],cv=fArt(FAR.pl,{a:cp.a,b:cp.b,w:cp.c,e:cp.e,k:'#0b0b10'},'p'+CHR,'e');g.drawImage(cv,-cv.width/2,-cv.height+10);
+  for(let i=0;i<7;i++){const y=-12+hs(i,t*16|0)*22;rc(-8+(hs(i,(t*11|0))-.5)*8,y,16,1,i%2?C.a:C.c)}txo('?',0,-cv.height+3,(t*FQ(8)|0)%2?C.a:'#ffffff',6,1,null);return}
+ const pu=1+Math.sin(t*4)*.12;
+ for(let j=-5;j<=4;j++)for(let i=-4;i<=4;i++){const ry=j<0?5*pu:4;if(Math.hypot(i*1.1,j*4.4/ry)>4.6)continue;const h=hs(i*7+j*13,t*8|0);if(h<.1)continue;rc(i*3-1,j*3-2,3,3,h<.4?C.b:h<.75?C.a:C.c)}
+ for(let i=0;i<5;i++){const x=-10+i*5+hs(i,9)*2,l=3+((t*4+i*1.7)%4|0);rc(x,10,2,l,i%2?C.b:C.a)}/* kapiący kod */
+ ell(0,1,6,5*pu,'#07050c');ell(0,1,5,4*pu,'#2a0610');
+ for(let i=-5;i<=4;i+=2){poly([[i,-3*pu],[i+2,-3*pu],[i+1,0]],'#e8f0e0');poly([[i,5*pu],[i+2,5*pu],[i+1,2]],'#c8d0c0')}
+ ell(0,-10,3,3,'#07050c');ell(0,-10,2,2,'#e8f0e0');fbEye(0,-10,(t*FQ(6)|0)%5?'#ff2040':'#ffffff');
+ if(B.f3){const S=[FAR.sh,FAR.sn,FAR.rat[0],FAR.rat[2]][(t*3|0)%4],cv=fArt(S,{...EPL,r:'#8b1a2b',R:'#4a0b15'},'kf'+((t*3|0)%4));g.globalAlpha=.5;g.drawImage(cv,-cv.width/2,-cv.height+12);g.globalAlpha=1}
+ for(let i=0;i<6;i++){const an=t*1.4+i*1.05,d=15+Math.sin(t*3+i)*3;txo(String.fromCharCode(33+((i*17+(t*9|0))%60)),Math.cos(an)*d,-4+Math.sin(an)*d*.6-3,i%2?'#ffffff':C.c,6,1,null)}},
+/* 3 ARACHNOKS: pająk od przodu, gromada czerwonych oczu, kły, nogi z kosami wbite w podłogę; w 2. fazie 8 nóg, bez pancerza, iskry plazmy */
+(B,C)=>{const t=T,f2=B.f2,n=f2?4:2,sp=B.st=='spin'?14:2.2,bd=f2?'#4a1018':'#2a2236',hl=f2?'#6a2030':'#3e3450';
+ for(let k=n-1;k>=0;k--)for(const sg of[-1,1]){const ph=t*sp+k*1.7+(sg>0?PI:0),kh=-16-k*2+Math.sin(ph)*3,kx=sg*(12+k*5),fx=sg*(17+k*6+Math.cos(ph)*2),fy=14,c=k%2?C.a:'#c8ccd4';
+  for(const o of[0,1]){ln(sg*5,-4+k+o,kx,kh+o,o?'#140e1c':hl);ln(kx+o*sg,kh,fx+o*sg,fy-4,o?'#2a2236':'#140e1c')}
+  ln(kx,kh,fx,fy-4,c);rc(kx-1,kh-1,3,2,'#140e1c');rc(kx,kh-1,1,1,C.a);poly([[fx-sg,fy-5],[fx+sg*2,fy-4],[fx,fy+1]],'#e8e8f0')}
+ ell(0,-11,11,8,'#140e1c');ell(0,-12,10,7,bd);ell(-3,-14,5,3,hl);poly([[-3,-17],[3,-17],[0,-12]],C.a);poly([[-3,-7],[3,-7],[0,-12]],C.a);/* odwłok z klepsydrą */
+ ell(0,-1,8,6,'#07050c');ell(0,-2,7,5,f2?'#5a1420':'#3a3040');rc(-5,-6,10,1,hl);
+ fbEye(-3,-4,C.a,2,2);fbEye(1,-4,C.a,2,2);for(const[x,y]of[[-6,-5],[5,-5],[-5,-1],[4,-1],[-1,-7],[0,-7]])rc(x,y,1,1,((t*FQ(8)+x+y)|0)%4?C.a:'#5a0010');
+ for(const sg of[-1,1]){const o=Math.sin(t*6)*.6;poly([[sg*1,2],[sg*4,2],[sg*(3+o),10]],'#e8e0d0');rc(sg*3,8,1,2,'#ff2040')}
+ if(f2)for(let i=0;i<6;i++)rc((R()-.5)*24,-16+R()*20,1,1,R()<.5?'#ff8a1a':'#ffe066')},
+/* 4 ABSOLUTTE: unoszący się duch wódki, wachlarz 9 luf za plecami jak aureola, blada czaszka z szerokim uśmiechem */
+(B,C)=>{const t=T,fy=-6+Math.sin(t*2.2)*2;ell(0,14,6,1.5,'#07050c');
+ for(let i=0;i<9;i++){const an=-PI/2+(i-4)*.33+Math.sin(t*2+i)*.04,l=13+(i%3)*3,x0=Math.cos(an)*4,y0=fy-4+Math.sin(an)*4,x1=Math.cos(an)*l,y1=fy-4+Math.sin(an)*l;
+  ln(x0,y0,x1,y1,i%3==0?'#c8ccd4':i%3==1?'#5a5a6a':'#8a8aa6');ln(x0+1,y0,x1+1,y1,'#2a2a35');rc(x1-1,y1-1,2,2,((t*FQ(9)+i)|0)%3?C.a:'#ffffff')}
+ poly([[-5,fy-2],[5,fy-2],[7,fy+8],[4,fy+12+Math.sin(t*5)],[1,fy+9],[-2,fy+13+Math.sin(t*5+1)],[-5,fy+9],[-7,fy+8]],'#1a1424');
+ for(let k=0;k<3;k++)rc(-4+k*3,fy+2+k,1,4,dp('#c8e0f0',4));/* mgiełka */
+ ell(0,fy-5,4,4,'#f6e6da');rc(-3,fy-6,2,2,'#07050c');rc(1,fy-6,2,2,'#07050c');rc(-3,fy-6,1,1,(t*FQ(7)|0)%2?C.a:'#ff2040');rc(2,fy-6,1,1,(t*FQ(7)|0)%2?C.a:'#ff2040');
+ rc(-3,fy-3,7,2,'#07050c');for(let i=-3;i<=3;i+=2)rc(i,fy-3,1,1,'#e8e0d0');
+ for(let i=0;i<3;i++){const an=t*3+i*2.1;rc(Math.cos(an)*10,fy+Math.sin(an)*5,1,1,C.c)}
+ return()=>{ell(0,14,7,2,'#2a1c3c');ell(0,14,5,1,dp(C.a,3))}},
+/* 5 CYBERHASTUR: wysoki król w postrzępionej żółtej szacie, kaptur, blada maska z Żółtym Znakiem, macki spod rąbka; w 2. fazie dosiada głowy Cthulhu */
+(B,C)=>{const t=T,K=(B,C)=>{const P=[[-4,-12],[4,-12],[10,8],[11,15],[8,13],[6,17],[3,14],[0,18],[-3,14],[-6,17],[-8,13],[-11,15],[-10,8]];
+  for(let i=0;i<4;i++){const sg=i%2?1:-1;fbTn(sg*(2+(i>>1)*3),10,-PI/2+sg*(1.9+(i>>1)*.5),9,4,t*2+i,.5,'#8a6a10','#5a4410',2)}
+  poly(P.map(([x,y])=>[x+(y>8?Math.sin(t*2.4+x)*.8:0),y]),'#d9a21a');
+  for(const x of[-6,-2,2,6])ln(x*.4,-8,x,14,'#8a6a10');poly([[-2,-10],[2,-10],[3,16],[-3,16]],'#b0820f');
+  for(let i=0;i<7;i++){const sg=i%2?1:-1,j=i>>1;fbTn(sg*(1+j*3),15,PI/2+sg*(.45+j*.38),10+j*3,5,t*2.2+i,.7,'#c8a01a','#8a6a10',2)}
+  for(const sg of[-1,1]){poly([[sg*4,-12],[sg*9,-9],[sg*10,2],[sg*7,3]],'#c8921a');ln(sg*5,-11,sg*9,1,'#8a6a10');fbTn(sg*9,2,PI/2+sg*.3,7,3,t*3+sg,.5,'#efe6d2','#c8a01a')}
+  poly([[0,-29],[7,-18],[7,-9],[-7,-9],[-7,-18]],'#c8921a');poly([[0,-26],[5,-18],[5,-10],[-5,-10],[-5,-18]],'#140e04');
+  ell(0,-15,4,5,'#efe6d2');ell(0,-13,3,2,'#d8ccb0');rc(-2,-17,1,2,'#3a2a10');rc(2,-17,1,2,'#3a2a10');
+  for(let i=0;i<3;i++){const a2=t*1.6+i*2.094;ln(0,-14,Math.cos(a2)*3,-14+Math.sin(a2)*3,(t*3|0)%2?C.a:'#8a6a10')}rc(0,-14,1,1,C.c);
+  if(B.f3)for(let i=0;i<6;i++)rc((R()-.5)*26,-28+R()*44,1,1,R()<.5?C.a:'#ffffff')};
+ if(!B.mnt)return K(B,C);
+ FBV[6](B,BCOL[6],1);if(!FBK){FBK=document.createElement('canvas');FBK.width=40;FBK.height=56}const kq=FBK.getContext('2d',{willReadFrequently:true}),G0=g;kq.setTransform(1,0,0,1,0,0);kq.clearRect(0,0,40,56);g=kq;try{kq.translate(20,32);K(B,C)}finally{g=G0}
+ g.imageSmoothingEnabled=false;g.drawImage(FBK,-16,-60,32,45)},
+/* 6 CTHULHU: ogromna głowa od przodu, skrzydła nietoperza z tyłu, świecące skośne oczy, gąszcz macek pyska sięgający podłogi */
+(B,C,sm)=>{const t=T,y0=sm?6:0;
+ for(const sg of[-1,1]){const f=Math.sin(t*1.4+sg)*2,w=[[sg*8,-10+y0],[sg*24,-30+f+y0],[sg*30,-14+f+y0],[sg*26,-6+y0],[sg*20,-12+y0],[sg*17,-2+y0],[sg*11,-4+y0]];poly(w,'#16281f');ln(sg*8,-10+y0,sg*24,-30+f+y0,C.b);ln(sg*24,-30+f+y0,sg*26,-6+y0,'#0a1a12');ln(sg*24,-30+f+y0,sg*17,-2+y0,'#0a1a12')}
+ for(let i=0;i<11;i++){const x=(i-5)*2.5,l=sm?14:24+(i%3)*5;const e=fbTn(x,1+y0,PI/2+(i-5)*.17,l,8,t*2.6+i*1.3,.5,i%2?'#2a5a42':'#1a4030',i%2?'#3a7a5a':'#2a6a4a',2);rc(e[0]-1,e[1],2,1,C.a)}
+ ell(0,-10+y0,13,12,'#1e3a2e');ell(-3,-14+y0,8,7,'#2a5a42');ell(0,-2+y0,10,5,'#1e3a2e');for(let i=-2;i<=2;i++)ln(i*4,-21+y0,i*5,-12+y0,'#16281f');
+ for(const sg of[-1,1]){poly([[sg*2,-7+y0],[sg*10,-12+y0],[sg*9,-5+y0]],'#0a1a12');poly([[sg*4,-7+y0],[sg*9,-10+y0],[sg*8,-7+y0]],dp(C.c,6));ln(sg*4,-7+y0,sg*9,-10+y0,C.c);rc(sg*7-(sg<0?1:0),-9+y0,2,1,(t*4|0)%3?'#ffe066':'#ffffff')}
+ if(B.st=='eye'||B.st=='eyew'){ell(0,-17+y0,3,2,'#0a1a12');fbEye(-1,-17+y0,(t*FQ(12)|0)%2?'#ffe066':'#ff2040',3,1)}}];
 /* [FPS 4] dym vape: jeden drawImage na chmurę z gotowej kanwy (5 kolorów x 8 gęstości), zamiast dziesiątek fillRect z ditheringiem */
 const FVP={};function fVape(c,d,X,K,hz){if(d<.45||FZB[N(FZB.length-1,M(0,X/FSTEP|0))]<d)return;const ci=(c.h+(T*5|0))%5,w=c.r*2/CS*K/d;if(w<1)return;let cv=FVP[ci];
  if(!cv){cv=FVP[ci]=document.createElement('canvas');cv.width=cv.height=32;const q=cv.getContext('2d'),c1=fRGB(VC[ci]),c2=fRGB(VC[(ci+1)%5]);for(let r=15;r>0;r-=2){q.fillStyle=`rgba(${c1},${(.11+.09*(15-r)/15).toFixed(3)})`;q.beginPath();q.arc(16,16,r,0,7);q.fill()}q.fillStyle=`rgba(${c2},.12)`;q.beginPath();q.arc(11,11,7,0,7);q.fill()}
@@ -4554,14 +4660,14 @@ function drawBoss(B){const X=B.x/3,Y=B.y/3,C=BCOL[B.ty],r=B.r/3,a=B.fa||0;
  if(B.flash>0&&(T*FQ(40)|0)%2)disc(X,Y,r+1,'#ffffff');
  if(B.stn>0)tx('!',X,Y-r-11,(T*FQ(10)|0)%2?'#ffe066':'#ff2040',8,1,'#000')}
 /* NEVERSPELL: szczupła sylwetka w kapturze, wizjer z przewijanym kodem, rwące się pasy glitcha, anteny */
-function dB1(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co];
- poly([L(-r*.9,-r*.8),L(-r*1.5,0),L(-r*.9,r*.8),L(r*.6,r*.6),L(r*.6,-r*.6)],'#14102a');
- ell(X,Y,r*.8,r*.95,'#1a1430');
- poly([L(-r*.2,-r*.8),L(r*.9,-r*.45),L(r*.9,r*.45),L(-r*.2,r*.8)],'#241c3c');
- for(let i=-2;i<=2;i++){const q=L(r*.85,i);rc(q[0],q[1],1,1,((T*FQ(18)+i)|0)%3?C.a:'#ffffff')}
+function dB1(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co],e=B.f2?C.c:C.a;
+ for(let k=0;k<2;k++){const f=(T*1.3+k/2)%1;rng(X,Y,r+2+f*9,dp(k?C.c:C.a,Math.round((1-f)*7)),6)}/* [ZŁOWROGIE MODELE] fale black metalu */
+ const P=[];for(let i=0;i<12;i++){const t=i/12*PI*2,k=i%2?1.05:1.45+Math.sin(T*5+i)*.08,b=Math.cos(t)<0?1.15:.9;P.push(L(Math.cos(t)*r*k*b-r*.15,Math.sin(t)*r*k))}poly(P,'#0c0918');
+ ell(X,Y,r*.8,r*.95,'#14102a');
+ for(const s of[-1,1]){const q=L(-r*.1,s*r*.55),q2=L(-r*1.1,s*r*1.35+Math.sin(T*6+s)*1.2),q3=L(-r*1.8,s*r*1.1);ln(q[0],q[1],q2[0],q2[1],'#3a2a4a');ln(q2[0],q2[1],q3[0],q3[1],'#5a4a6a');rc(q3[0],q3[1],1,1,((T*FQ(6)+s)|0)%2?e:'#ffffff')}
+ poly([L(-r*.3,-r*.75),L(r*1.05,-r*.35),L(r*1.05,r*.35),L(-r*.3,r*.75)],'#1e1834');
+ const f=L(r*.55,0);disc(f[0],f[1],M(1,r*.42),'#e8e0d0');for(const s of[-1,1]){const q=L(r*.75,s*r*.28);rc(q[0]-1,q[1]-1,2,2,'#07050c');rc(q[0],q[1],1,1,e)}
  for(let i=0;i<4;i++){const y=Y-r+hs(i,T*14|0)*r*2,w=4+hs(i,3)*8;rc(X-w/2+(hs(i,(T*9|0))-.5)*7,y,w,1,i%2?C.c:C.a)}
- for(const s of[-1,1]){const q=L(r*.2,s*r*.7),q2=L(-r*.5,s*r*1.5+Math.sin(T*6+s)*1.5);
-  ln(q[0],q[1],q2[0],q2[1],C.a);rc(q2[0],q2[1],1,1,'#ffffff')}
  if(B.gl>0)for(let i=0;i<10;i++){const an=R()*7,d=R()*r*2.2;rc(X+Math.cos(an)*d,Y+Math.sin(an)*d,1,1,i%2?C.a:C.c)}}
 /* GYGANTEXER: masywny pancerz z żebrami, mała głowa, wielkie ostrze energetyczne, dysze na plecach */
 function dB2(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co];
@@ -4569,7 +4675,8 @@ function dB2(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v
  disc(X,Y,r,'#07050c');disc(X,Y,r-1,'#2a2236');
  poly([L(-r*.9,-r*.8),L(r*.6,-r),L(r*.95,0),L(r*.6,r),L(-r*.9,r*.8)],B.f2?'#4a2a18':'#3a3040');
  for(let i=-2;i<=2;i++){const q=L(-r*.2,i*r*.33);rc(q[0]-1,q[1]-1,4,2,i%2?C.a:'#1a1420')}
- const h=L(r*.5,0);disc(h[0],h[1],2.5,'#140e1c');rc(h[0]-1,h[1]-1,3,2,(T*6|0)%2?C.c:C.a);
+ for(const s of[-1,1]){for(let k=0;k<3;k++){const b0=L(r*(.35-k*.4),s*r*.82),b1=L(r*(.15-k*.4),s*r*1.32),b2=L(r*(-.05-k*.4),s*r*.82);poly([b0,b1,b2],k%2?'#8a8aa6':'#c8ccd4')}}
+ const h=L(r*.5,0);disc(h[0],h[1],2.5,'#140e1c');{const e1=L(r*.62,-1),e2=L(r*.62,1);rc(e1[0],e1[1],1,1,(T*6|0)%2?'#ff2040':C.c);rc(e2[0],e2[1],1,1,(T*6|0)%2?'#ff2040':C.c)}
  const b0=L(r*.45,-r*.5),b1=L(r*2.5,-r*1.6),b2=L(r*2.2,-r*.2),b3=L(r*.8,r*.1);
  poly([b0,b1,b2,b3],'#8a8aa6');poly([b0,b1,b2],'#c8ccd4');
  ln(b0[0],b0[1],b1[0],b1[1],'#ffffff');ln(b1[0],b1[1],b2[0],b2[1],C.a);ln(b2[0],b2[1],b3[0],b3[1],C.b);
@@ -4588,25 +4695,32 @@ function dB3(B,X,Y,r,a,C){
   rc(X+i*r*.62,Y+j*r*.62,bw,bw,h<.4?C.b:h<.75?C.a:C.c)}
  for(let i=0;i<7;i++){const an=T*1.4+i*.9,d=r*(1.1+Math.sin(T*3+i)*.25);
   txo(String.fromCharCode(33+((i*17+(T*9|0))%60)),X+Math.cos(an)*d,Y+Math.sin(an)*d-3,i%2?'#ffffff':C.c,6,1,null)}
- disc(X,Y,2,'#ffffff')}
+
+ {const pm=1+Math.sin(T*6)*.15;disc(X,Y,M(2,r*.42*pm),'#07050c');for(let i=0;i<10;i++){const t=i/10*PI*2+T*.8,d=r*.42*pm;rc(X+Math.cos(t)*d*.75,Y+Math.sin(t)*d*.75,1,1,i%2?'#e8f0e0':'#c8d0c0')}
+  disc(X,Y,1,(T*FQ(6)|0)%5?'#ff2040':'#ffffff')}}
 /* ARACHNOX: 4 (w fazie 2: 8) kończyn z kosami wirujących wokół korpusu; w fazie 2 bez pancerza, z iskrami plazmy */
-function dB4(B,X,Y,r,a,C){const n=B.f2?8:4,sw=B.st=='spin'?T*15:T*1.6;
+function dB4(B,X,Y,r,a,C){const n=B.f2?8:4,sw=B.st=='spin'?T*15:T*1.6,co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co];
+ {const ab=L(-r*.85,0);ell(ab[0],ab[1],r*.75,r*.75,'#07050c');disc(ab[0],ab[1],M(1,r*.62),B.f2?'#4a1018':'#2a2236');const h1=L(-r*.95,0),h2=L(-r*.6,0);ln(h1[0],h1[1],h2[0],h2[1],C.a);rc(h1[0],h1[1],1,1,C.a)}/* [ZŁOWROGIE MODELE] odwłok z klepsydrą */
  for(let i=0;i<n;i++){const an=sw+i*PI*2/n,l=r*(B.f2?2.3:1.9),
    kx=X+Math.cos(an)*l*.55,ky=Y+Math.sin(an)*l*.55,ex=X+Math.cos(an+.5)*l,ey=Y+Math.sin(an+.5)*l;
-  ln(X,Y,kx,ky,'#2a2236');ln(kx,ky,ex,ey,i%2?C.a:'#c8ccd4');rc(ex-1,ey-1,2,2,'#ffffff')}
+  ln(X,Y,kx,ky,'#140e1c');ln(X+1,Y,kx+1,ky,'#2a2236');rc(kx-1,ky-1,2,2,'#140e1c');rc(kx,ky,1,1,C.a);ln(kx,ky,ex,ey,i%2?C.a:'#c8ccd4');
+  const bx=ex+Math.cos(an+2.1)*3,by=ey+Math.sin(an+2.1)*3;ln(ex,ey,bx,by,'#ffffff');rc(ex-1,ey-1,2,2,'#ffffff')}
  disc(X,Y,r*.75,'#07050c');disc(X,Y,M(1,r*.75-1),B.f2?'#4a1018':'#2a2236');rng(X,Y,M(1,r*.75-1),C.a);
- const hx=X+Math.cos(a)*r*.4,hy=Y+Math.sin(a)*r*.4;disc(hx,hy,2.5,'#140808');
- for(let i=0;i<4;i++)rc(hx-2+i,hy-1,1,1,((T*FQ(8)+i)|0)%2?C.a:'#5a0010');
+ const hx=X+co*r*.4,hy=Y+si*r*.4;disc(hx,hy,2.5,'#140808');
+ for(const[u,v]of[[.55,-.25],[.55,.25],[.38,-.42],[.38,.42],[.3,-.12],[.3,.12]]){const q=L(r*u,r*v);rc(q[0],q[1],1,1,((T*FQ(8)+u*9+v*7)|0)%3?C.a:'#5a0010')}
+ for(const s of[-1,1]){const f1=L(r*.7,s*1.2),f2=L(r*.7+3+Math.sin(T*6)*.6,s*.6);ln(f1[0],f1[1],f2[0],f2[1],'#e8e0d0')}
  if(B.f2)for(let i=0;i<5;i++){const an=R()*7,d=R()*r;rc(X+Math.cos(an)*d,Y+Math.sin(an)*d,1,1,R()<.5?'#ff8a1a':'#ffe066')}}
 /* ABSOLUTTE: niska postać z wachlarzem 9 luf; przy strzale lufy błyskają */
-function dB5(B,X,Y,r,a,C){ell(X,Y,r*.8,r,'#1a1424');
+function dB5(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*si,Y+u*si+v*co];
+ for(let k=0;k<3;k++){const w=Math.sin(T*4+k*2)*r*.35,q=L(-r*(1.2+k*.35),w+(k-1)*r*.4);disc(q[0],q[1],M(1,r*(.45-k*.1)),dp('#c8e0f0',4-k))}/* [ZŁOWROGIE MODELE] wlokące się strzępy ducha */
+ ell(X,Y,r*.8,r,'#1a1424');
  for(let i=0;i<9;i++){const an=a+(i-4)*.42+Math.sin(T*2+i)*.06,l=r*(1.4+(i%3)*.35),
    gx=X+Math.cos(an)*l,gy=Y+Math.sin(an)*l;
   ln(X+Math.cos(an)*r*.5,Y+Math.sin(an)*r*.5,gx,gy,i%3==0?'#c8ccd4':i%3==1?'#5a5a6a':'#8a8aa6');
   rc(gx-1,gy-1,2,2,((T*FQ(9)+i)|0)%3?C.a:'#ffffff')}
  disc(X,Y,M(1,r*.55),'#07050c');disc(X,Y,M(1,r*.55-1),'#2a1c3c');
- const hx=X+Math.cos(a)*r*.35,hy=Y+Math.sin(a)*r*.35;disc(hx,hy,2,'#f6e6da');
- rc(hx-1,hy-1,3,1,(T*FQ(7)|0)%2?C.a:'#ff2040');
+ const hx=X+co*r*.35,hy=Y+si*r*.35;disc(hx,hy,2.5,'#f6e6da');
+ for(const s of[-1,1]){const q=L(r*.45,s*1.2);rc(q[0],q[1],1,1,(T*FQ(7)|0)%2?C.a:'#ff2040')}{const q=L(r*.62,0),q2=L(r*.62,0);rc(q[0]-1,q2[1],2,1,'#07050c')}
  for(let i=0;i<3;i++){const an=T*3+i*2.1;rc(X+Math.cos(an)*(r+3),Y+Math.sin(an)*(r+3),1,1,C.c)}}
 /* [HASTUR] głowa CTHULHU z góry: skrzydła z tyłu, macki pyska z przodu, świecące oczy.
    Używana dwa razy: jako wierzchowiec pod Królem w Żółci (faza 2) i jako osobny przeciwnik (faza 3). */
@@ -4619,8 +4733,8 @@ function dCth(X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v*
   for(let j=1;j<=4;j++){const t2=j/4,q=L(r*(.5+t2*.9),o2*r*.8+Math.sin(T*3+i*1.3+j*.7)*r*.14*t2);
    ln(px,py,q[0],q[1],j>2?'#2a5a42':C.a);px=q[0];py=q[1]}
   rc(px-1,py-1,2,2,'#1e3a2e')}
- for(const sg of[-1,1]){const e=L(r*.4,sg*r*.4);disc(e[0],e[1],M(1,r*.17),'#0a1a12');
-  rc(e[0]-1,e[1]-1,2,2,(T*4|0)%3?C.c:'#ffe066')}
+ for(const sg of[-1,1]){const e=L(r*.4,sg*r*.4),e2=L(r*.3,sg*r*.58);disc(e[0],e[1],M(1,r*.17),'#0a1a12');ln(e[0],e[1],e2[0],e2[1],dp(C.c,8));
+  rc(e[0]-1,e[1]-1,2,2,(T*4|0)%3?C.c:'#ffe066');rc(e[0],e[1],1,1,'#ffffff')}
  for(let i=0;i<5;i++){const t2=i/5*PI*2+T*.25;ln(X,Y,...L(Math.cos(t2)*r*.75,Math.sin(t2)*r*.75),'#16281f')}}
 /* [HASTUR] CYBERHASTUR z góry: klin kaptura skierowany do przodu, postrzępiona żółta szata przesunięta
    do tyłu, strzępy ciągnące się za nim, blada maska z Żółtym Znakiem i macki wychodzące spod rąbka. */
@@ -4649,7 +4763,7 @@ function dB6(B,X,Y,r,a,C){const co=Math.cos(a),si=Math.sin(a),L=(u,v)=>[X+u*co-v
  poly(HD,'#07050c');poly(HD.map(([x,y])=>[X+(x-X)*.88,Y+(y-Y)*.88]),'#c8921a');
  const hd=L(rr*.5,0);ell(hd[0],hd[1],M(2,rr*.42),M(2,rr*.46),'#5a4410');ell(hd[0],hd[1],M(1,rr*.33),M(1,rr*.38),'#140e04');
  const mk=L(rr*.55,0);ell(mk[0],mk[1],M(1,rr*.25),M(1,rr*.31),'#efe6d2');
- for(const sg of[-1,1]){const e=L(rr*.62,sg*rr*.12);rc(e[0]-1,e[1]-1,2,2,'#3a2a10')}
+ for(const sg of[-1,1]){const e=L(rr*.62,sg*rr*.12);rc(e[0]-1,e[1]-1,2,2,'#3a2a10');rc(e[0],e[1],1,1,(T*FQ(3)|0)%4?'#ff2040':'#ffe066')}
  /* Żółty Znak na masce */
  const sg2=L(rr*.52,0);for(let i=0;i<3;i++){const a2=T*1.6+i*2.094;
   ln(sg2[0],sg2[1],sg2[0]+Math.cos(a2)*rr*.22,sg2[1]+Math.sin(a2)*rr*.22,(T*3|0)%2?C.a:'#8a6a10')}
